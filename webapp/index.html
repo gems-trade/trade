@@ -3,157 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#252629" />
   <title>MRKT</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <div id="offline-screen" class="offline-screen hidden">
-    <div class="offline-icon">🔒</div>
-    <p>Откройте MRKT через кнопку в Telegram-боте — так мы сможем подтвердить, что это вы.</p>
-  </div>
-
-  <div id="app" class="app hidden">
-
-    <header class="topbar market-topbar">
-      <div class="market-account">
-        <div class="market-avatar" aria-label="Аккаунт MRKT">M</div>
-        <div class="market-wallet">
-          <span class="market-balance" id="balance-amount">0</span>
-          <span class="market-coin" aria-hidden="true">◆</span>
-          <button class="balance-add" id="balance-pill" data-tab="topup" type="button" aria-label="Пополнить баланс">+</button>
-        </div>
-      </div>
-      <div class="market-header-actions" aria-hidden="true">
-        <span>♟</span><span>▣</span><span>◀</span><span>☰</span>
-      </div>
-    </header>
-
-    <main class="screens">
-
-      <section class="screen" id="screen-catalog" data-screen>
-        <div class="market-banner">
-          <div class="market-banner-copy">
-            <strong>MRKT MARKET</strong>
-            <span>Цифровые подарки и коллекции</span>
-          </div>
-          <span class="market-banner-go">GO!</span>
-        </div>
-
-        <div class="market-sections" aria-label="Разделы маркета">
-          <span class="market-section active">♙&nbsp; Подарки</span>
-          <span class="market-section-icon">♟</span>
-          <span class="market-section-icon">★</span>
-          <span class="market-section-icon">▣</span>
-          <span class="market-section-icon">➤</span>
-          <span class="market-section-icon market-cart">🛒</span>
-        </div>
-
-        <div class="market-searchbar">
-          <span class="search-symbol" aria-hidden="true">⌕</span>
-          <span>Поиск по названию NFT / ID</span>
-          <span class="feed-label">Feed</span>
-        </div>
-
-        <div class="market-filters" aria-label="Фильтры каталога">
-          <span class="filter-chip filter-settings">☷</span>
-          <span class="filter-chip">NFT⌄</span>
-          <span class="filter-chip">Модель⌄</span>
-          <span class="filter-chip">Фон⌄</span>
-          <span class="filter-chip">Символ⌄</span>
-        </div>
-
-        <div class="market-error" id="catalog-grid" role="status" aria-live="polite">
-          <div class="market-error-code">404</div>
-          <div class="market-error-title">ERROR</div>
-          <div class="market-error-caption">NFT NOT FOUND</div>
-        </div>
-      </section>
-
-      <!-- TOPUP -->
-      <section class="screen hidden" id="screen-topup" data-screen>
-        <h1 class="screen-title">Пополнение баланса</h1>
-        <p class="screen-sub">Звёзды Telegram зачисляются на внутренний баланс мгновенно и тратятся на покупки в магазине.</p>
-
-        <div class="amount-grid" id="amount-grid">
-          <button class="amount-chip" data-amount="50">50 ⭐</button>
-          <button class="amount-chip" data-amount="100">100 ⭐</button>
-          <button class="amount-chip" data-amount="250">250 ⭐</button>
-          <button class="amount-chip" data-amount="500">500 ⭐</button>
-          <button class="amount-chip" data-amount="1000">1000 ⭐</button>
-          <button class="amount-chip" data-amount="custom">Своя сумма</button>
-        </div>
-
-        <div class="custom-amount hidden" id="custom-amount-wrap">
-          <input type="number" id="custom-amount-input" placeholder="Количество звёзд" min="1" max="100000" />
-        </div>
-
-        <button class="primary-btn" id="pay-btn" disabled>Выбрать сумму</button>
-      </section>
-
-      <!-- PROFILE -->
-      <section class="screen hidden" id="screen-profile" data-screen>
-        <div class="profile-card">
-          <div class="profile-avatar" id="profile-avatar">?</div>
-          <div class="profile-id">
-            <div class="profile-name" id="profile-name">—</div>
-            <div class="profile-username" id="profile-username">&nbsp;</div>
-          </div>
-        </div>
-
-        <div class="profile-stats">
-          <div class="stat-box">
-            <div class="stat-value" id="stat-balance">0</div>
-            <div class="stat-label">баланс, ⭐</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-value" id="stat-purchases">0</div>
-            <div class="stat-label">покупок</div>
-          </div>
-        </div>
-
-        <h2 class="section-label">История покупок</h2>
-        <div class="history-list" id="history-list">
-          <div class="empty-state">Пока пусто — самое время выбрать первый подарок.</div>
-        </div>
-      </section>
-
-    </main>
-
-    <nav class="tabbar">
-      <button class="tab-btn active" data-tab="catalog">
-        <span class="tab-icon">▦</span>
-        <span class="tab-label">Маркет</span>
-      </button>
-      <button class="tab-btn" data-tab="topup">
-        <span class="tab-icon">➕</span>
-        <span class="tab-label">Ордера</span>
-      </button>
-      <button class="tab-btn" data-tab="profile">
-        <span class="tab-icon">◐</span>
-        <span class="tab-label">Профиль</span>
-      </button>
-    </nav>
-  </div>
-
-  <!-- ITEM DETAIL SHEET -->
-  <div class="sheet-backdrop hidden" id="sheet-backdrop">
-    <div class="sheet" id="sheet">
-      <div class="sheet-handle"></div>
-      <div class="sheet-icon" id="sheet-icon">🎁</div>
-      <div class="sheet-name" id="sheet-name">—</div>
-      <div class="sheet-desc" id="sheet-desc">—</div>
-      <div class="sheet-price"><span id="sheet-price">0</span> ⭐</div>
-      <button class="primary-btn" id="sheet-buy-btn">Купить</button>
-      <button class="ghost-btn" id="sheet-cancel-btn">Отмена</button>
-    </div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
+  <main class="error-screen" role="alert" aria-label="Ошибка 404">
+    <section class="error-panel">
+      <div class="error-code">404</div>
+      <div class="error-title">ERROR</div>
+    </section>
+  </main>
   <script src="js/app.js"></script>
 </body>
 </html>
