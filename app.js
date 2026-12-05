@@ -26,7 +26,7 @@
   const offlineScreen = el("offline-screen");
   const balanceAmountEl = el("balance-amount");
   const categoryRow = el("category-row");
-  const catalogGrid = el("catalog-grid");\n  const catalogSearch = el("catalog-search");
+  const catalogGrid = el("catalog-grid");
   const catalogSkeleton = el("catalog-skeleton");
   const amountGrid = el("amount-grid");
   const customAmountWrap = el("custom-amount-wrap");
@@ -141,66 +141,20 @@
   }
 
   function renderCatalog() {
-    catalogGrid.innerHTML = "";
-    const query = (catalogSearch?.value || "").trim().toLocaleLowerCase("ru");
-    const items = state.items.filter((item) => {
-      const categoryMatch = state.activeCategory === "all" || item.category === state.activeCategory;
-      const searchMatch = !query || `${item.name} ${item.description || ""}`.toLocaleLowerCase("ru").includes(query);
-      return categoryMatch && searchMatch;
-    });
-
-    if (items.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "empty-state";
-      empty.style.gridColumn = "1 / -1";
-      empty.textContent = "В этой категории пока нет товаров.";
-      catalogGrid.appendChild(empty);
-      return;
-    }
-
-    items.forEach((item, idx) => {
-      const card = document.createElement("div");
-      card.className = "item-card";
-      card.style.animationDelay = `${Math.min(idx, 8) * 30}ms`;
-
-      const outOfStock = item.stock === 0;
-
-      const imageUrl = typeof item.image_url === "string" && /^https?:\\/\\//i.test(item.image_url)
-        ? item.image_url
-        : "";
-      card.innerHTML = `
-        <div class="item-art ${imageUrl ? "has-image" : ""}">
-          ${imageUrl
-            ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" />`
-            : `<span class="item-icon">${escapeHtml(item.icon || "🎁")}</span>`}
-          <span class="art-badge">✦</span>
-        </div>
-        <div class="item-info">
-          <div class="item-name">${escapeHtml(item.name)}</div>
-          <div class="item-meta">#${String(item.item_id).padStart(5, "0")}</div>
-          <div class="item-footer">
-            <span class="item-price">◆ ${item.price} ⭐</span>
-            <button class="item-cart" type="button" aria-label="Открыть товар">🛒</button>
-          </div>
-          ${outOfStock ? '<span class="item-stock-out">нет в наличии</span>' : ""}
-        </div>
-      `;
-      if (!outOfStock) {
-        card.addEventListener("click", () => openSheet(item));
-      } else {
-        card.style.opacity = "0.5";
-      }
-      catalogGrid.appendChild(card);
-    });
+    catalogGrid.innerHTML = `
+      <div class="market-404">
+        <div class="error-code">404</div>
+        <div class="error-title">ERROR</div>
+        <div class="error-caption">NFT NOT FOUND</div>
+      </div>
+    `;
   }
 
   function escapeHtml(str) {
     const d = document.createElement("div");
     d.textContent = str;
-    return d.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    return d.innerHTML;
   }
-
-  catalogSearch?.addEventListener("input", renderCatalog);
 
   async function loadCatalog() {
     try {
@@ -399,7 +353,8 @@
       state.user = authData.user;
       appRoot.classList.remove("hidden");
       animateBalance(authData.user.balance);
-      await loadCatalog();
+      catalogSkeleton && catalogSkeleton.remove();
+      renderCatalog();
     } catch (e) {
       offlineScreen.classList.remove("hidden");
       offlineScreen.querySelector("p").textContent =

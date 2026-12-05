@@ -18,35 +18,21 @@
 
   <div id="app" class="app hidden">
 
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark">⛭</span>
-        <span class="brand-name">MRKT</span>
-      </div>
-      <button class="balance-pill" id="balance-pill" data-tab="topup">
-        <span class="balance-amount" id="balance-amount">0</span>
-        <span class="balance-icon">⭐</span>
-      </button>
+    <header class="topbar market-topbar">
+      <div class="market-user"><div class="market-avatar">M</div><div class="market-balance"><span id="balance-amount">0</span> <span>◆</span><button class="balance-plus" id="balance-pill" data-tab="topup">+</button></div></div>
+      <div class="market-actions"><span>♟</span><span>▣</span><span>◀</span><span>☰</span></div>
     </header>
 
     <main class="screens">
 
       <!-- CATALOG -->
       <section class="screen" id="screen-catalog" data-screen>
-        <div class="market-search">
-          <span class="search-icon">⌕</span>
-          <input id="catalog-search" type="search" placeholder="Поиск по названию NFT / подарка" autocomplete="off" />
-          <span class="feed-button" aria-hidden="true">▤</span>
-        </div>
-        <div class="market-filters">
-          <span class="filter-button active">☷</span>
-          <span class="filter-button">NFT <span>⌄</span></span>
-          <span class="filter-button">Модель <span>⌄</span></span>
-          <span class="filter-button">Фон <span>⌄</span></span>
-          <span class="filter-button">Символ <span>⌄</span></span>
-        </div>
-        <div class="category-row" id="category-row"></div>
-        <div class="catalog-grid" id="catalog-grid">
+        <div class="market-banner"><strong>MRKT</strong><span>Цифровой маркетплейс</span><b>GO!</b></div>
+        <div class="market-sections"><span class="market-section active">♙ Подарки</span><span>♟</span><span>★</span><span>▣</span><span>➤</span><span class="market-cart">🛒</span></div>
+        <div class="market-search"><span>⌕</span><span>Поиск по названию NFT / ID</span><b>Feed</b></div>
+        <div class="market-filters"><span>☷</span><span>NFT⌄</span><span>Модель⌄</span><span>Фон⌄</span><span>Символ⌄</span></div>
+        <div class="category-row hidden" id="category-row"></div>
+        <div class="catalog-grid market-catalog" id="catalog-grid">
           <div class="skeleton-grid" id="catalog-skeleton">
             <div class="skeleton-card"></div>
             <div class="skeleton-card"></div>
@@ -108,12 +94,12 @@
 
     <nav class="tabbar">
       <button class="tab-btn active" data-tab="catalog">
-        <span class="tab-icon">🗂</span>
-        <span class="tab-label">Каталог</span>
+        <span class="tab-icon">▦</span>
+        <span class="tab-label">Маркет</span>
       </button>
       <button class="tab-btn" data-tab="topup">
-        <span class="tab-icon">➕</span>
-        <span class="tab-label">Пополнить</span>
+        <span class="tab-icon">▤</span>
+        <span class="tab-label">Ордера</span>
       </button>
       <button class="tab-btn" data-tab="profile">
         <span class="tab-icon">◐</span>
