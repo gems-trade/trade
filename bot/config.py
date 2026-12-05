@@ -21,7 +21,7 @@ if not BOT_TOKEN:
 
 # Public base URL of the Mini App (must be HTTPS in production, e.g. behind nginx/Caddy).
 # For local testing you can use a tunneling tool (ngrok, cloudflared) and paste the https URL here.
-WEBAPP_URL: str = os.getenv("WEBAPP_URL", "https://example.com")
+WEBAPP_URL: str = os.getenv("WEBAPP_URL", "https://trade-production-eb8a18cb.up.railway.app")
 
 # Host/port the built-in aiohttp server binds to (put behind a reverse proxy with TLS on a VPS).
 # Platforms like Railway/Render inject a PORT env var and expect the app to listen on it,
@@ -34,7 +34,7 @@ DB_PATH: str = os.getenv("DB_PATH", str(BASE_DIR / "data" / "tunnel_market.db"))
 ADMIN_IDS: list[int] = _get_int_list(os.getenv("ADMIN_IDS", ""))
 
 # Shop / brand name shown in bot messages
-SHOP_NAME: str = os.getenv("SHOP_NAME", "Tunnel Market")
+SHOP_NAME: str = os.getenv("SHOP_NAME", "MRKT")
 
 # Optional: link to a Telegram channel/chat, shown as a second button under /start
 COMMUNITY_URL: str = os.getenv("COMMUNITY_URL", "")
