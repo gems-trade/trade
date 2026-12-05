@@ -24,10 +24,8 @@ async def cmd_start(message: Message) -> None:
     await database.get_or_create_user(user.id, user.username, user.first_name)
 
     text = (
-        f"👋 Добро пожаловать в <b>{config.SHOP_NAME}</b>!\n\n"
-        "Здесь вы можете пополнить баланс и приобрести эксклюзивные подарки "
-        "прямо внутри Telegram.\n\n"
-        "Нажмите кнопку ниже, чтобы открыть магазин 👇"
+        f"Добро пожаловать в <b>{config.SHOP_NAME}</b> — крупнейший NFT-маркетплейс.\n"
+        "Начните торговать уже сегодня."
     )
     await message.answer(text, reply_markup=open_app_keyboard())
 

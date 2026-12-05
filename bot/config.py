@@ -35,3 +35,6 @@ ADMIN_IDS: list[int] = _get_int_list(os.getenv("ADMIN_IDS", ""))
 
 # Shop / brand name shown in bot messages
 SHOP_NAME: str = os.getenv("SHOP_NAME", "Tunnel Market")
+
+# Optional: link to a Telegram channel/chat, shown as a second button under /start
+COMMUNITY_URL: str = os.getenv("COMMUNITY_URL", "")
