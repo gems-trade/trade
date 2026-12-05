@@ -535,15 +535,84 @@ input {
   * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
-/* MRKT marketplace shell + 404 catalog state */
-.market-topbar{padding:14px 12px 10px;background:var(--bg-deep);min-height:62px}
-.market-user{display:flex;align-items:center;gap:10px}.market-avatar{width:32px;height:32px;border-radius:9px;background:#343943;display:flex;align-items:center;justify-content:center;font-weight:700}
-.market-balance{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700}.market-balance span:nth-child(2){color:#e4c34a}.balance-plus{width:18px;height:18px;border-radius:50%;background:#3b3d42;color:#ddd;font-size:15px;line-height:16px;padding:0}
-.market-actions{display:flex;gap:12px;color:#b8bbc2;font-size:19px}.market-banner{height:82px;border-radius:12px;margin:0 0 12px;padding:14px 16px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden;background:linear-gradient(110deg,#6d287c,#c04491 58%,#e4a34d)}
-.market-banner strong{font-size:20px;letter-spacing:.3px;color:#fff}.market-banner span{font-size:12px;color:#fff;margin-top:3px}.market-banner b{position:absolute;right:15px;bottom:13px;background:#fff;color:#222;border-radius:14px;padding:4px 12px;font-size:11px}
-.market-sections{display:flex;align-items:center;gap:7px;overflow:hidden;white-space:nowrap;margin:0 -2px 14px;padding:0 0 2px}.market-sections span{min-width:35px;height:36px;padding:0 10px;border:1px solid #303238;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#aeb0b7;font-size:16px}.market-sections .market-section{font-size:14px;gap:7px}.market-sections .active{background:#292b30;color:#eee;border-color:#57595e}.market-sections .market-cart{margin-left:auto}
-.market-search{height:40px;background:#191b20;border:1px solid #292b31;border-radius:9px;display:flex;align-items:center;gap:10px;padding:0 12px;color:#777c85;font-size:13px;margin-bottom:10px}.market-search b{margin-left:auto;color:#c4c6cb;font-weight:500;background:#292b31;padding:7px 10px;border-radius:7px}
-.market-filters{display:flex;gap:6px;overflow:hidden;white-space:nowrap;margin-bottom:12px}.market-filters span{flex:0 0 auto;padding:8px 10px;border-radius:8px;background:#1b1d22;border:1px solid #303238;color:#b5b8c0;font-size:12px}
-.screens{padding:0 12px 100px}.market-catalog{grid-template-columns:1fr 1fr;gap:10px}.market-404{grid-column:1/-1;min-height:300px;border:1px solid #303238;border-radius:12px;background:linear-gradient(145deg,#17191e,#101115);display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:2px;position:relative;overflow:hidden}
-.market-404:before,.market-404:after{content:"";position:absolute;width:190px;height:190px;border:1px solid rgba(255,255,255,.035);border-radius:50%}.market-404:after{width:250px;height:250px}.error-code{font-size:76px;line-height:1;font-weight:800;letter-spacing:5px;color:#e5c24c}.error-title{font-size:19px;font-weight:800;letter-spacing:8px;color:#f0f0f0;margin-top:10px}.error-caption{font-size:10px;letter-spacing:3px;color:#777d87;margin-top:9px}
-.tabbar{background:rgba(21,23,28,.97);padding-top:9px}
+
+/* ===== MRKT marketplace layout ===== */
+.market-topbar {
+  min-height: 58px;
+  padding: 10px 12px 9px;
+  background: #0b0c10;
+  align-items: center;
+}
+.market-account { display:flex; align-items:center; gap:10px; }
+.market-avatar {
+  width:32px; height:32px; border-radius:9px; display:grid; place-items:center;
+  background:linear-gradient(145deg,#555b68,#292d36); color:#f5f5f5;
+  font-weight:700; font-size:14px; border:1px solid #424650;
+}
+.market-wallet { display:flex; align-items:center; gap:5px; font-size:13px; font-weight:700; }
+.market-balance { color:#e9e9eb; font-variant-numeric:tabular-nums; }
+.market-coin { color:#f0c936; font-size:13px; }
+.balance-add {
+  width:18px; height:18px; border-radius:50%; background:#34373e; color:#c9cbd1;
+  font-size:15px; line-height:18px; padding:0; margin-left:1px;
+}
+.market-header-actions { display:flex; align-items:center; gap:13px; color:#b9bbc1; font-size:18px; }
+.market-banner {
+  height:82px; margin:0 0 12px; padding:12px 16px; border-radius:11px;
+  display:flex; align-items:center; justify-content:space-between; overflow:hidden;
+  background:linear-gradient(108deg,#5e267a 0%,#a53682 52%,#e17c62 100%);
+  border:1px solid rgba(255,255,255,.08);
+}
+.market-banner-copy { display:flex; flex-direction:column; gap:5px; min-width:0; }
+.market-banner-copy strong { color:#fff; font-size:18px; font-weight:800; letter-spacing:.25px; }
+.market-banner-copy span { color:rgba(255,255,255,.92); font-size:11px; }
+.market-banner-go { flex:0 0 auto; border-radius:14px; padding:5px 12px; background:#fff; color:#25232b; font-size:11px; font-weight:800; }
+.market-sections {
+  display:flex; align-items:center; gap:7px; overflow:hidden; white-space:nowrap;
+  margin:0 0 13px; min-height:38px;
+}
+.market-section, .market-section-icon {
+  height:36px; flex:0 0 auto; display:flex; align-items:center; justify-content:center;
+  border:1px solid #30333a; border-radius:8px; color:#adb0b8; background:#17191e;
+}
+.market-section { padding:0 12px; font-size:13px; }
+.market-section.active { background:#292b30; border-color:#55585f; color:#f1f1f2; }
+.market-section-icon { width:36px; font-size:16px; }
+.market-cart { margin-left:auto; }
+.market-searchbar {
+  height:40px; margin-bottom:9px; padding:0 11px; border-radius:9px;
+  display:flex; align-items:center; gap:9px; background:#191b20;
+  border:1px solid #303239; color:#777d87; font-size:12.5px;
+}
+.search-symbol { color:#adb1b9; font-size:20px; line-height:1; }
+.feed-label { margin-left:auto; padding:7px 9px; border-radius:7px; background:#292c33; color:#c7c9ce; }
+.market-filters { display:flex; gap:6px; overflow:hidden; white-space:nowrap; margin:0 0 13px; }
+.filter-chip {
+  flex:0 0 auto; padding:8px 10px; border-radius:8px; color:#b7bac1;
+  background:#1a1c21; border:1px solid #303239; font-size:12px;
+}
+.filter-settings { padding-left:11px; padding-right:11px; }
+.market-error {
+  min-height:310px; width:100%; border:1px solid #303239; border-radius:12px;
+  background:linear-gradient(145deg,#17191e 0%,#111318 100%);
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  position:relative; overflow:hidden; isolation:isolate;
+}
+.market-error::before, .market-error::after {
+  content:""; position:absolute; z-index:-1; border:1px solid rgba(255,255,255,.045);
+  border-radius:50%; width:190px; height:190px;
+}
+.market-error::after { width:260px; height:260px; }
+.market-error-code { color:#e4c34b; font-size:76px; line-height:1; font-weight:800; letter-spacing:5px; }
+.market-error-title { margin-top:10px; color:#f0f0f2; font-size:19px; font-weight:800; letter-spacing:7px; }
+.market-error-caption { margin-top:9px; color:#777d87; font-size:10px; letter-spacing:3px; }
+.screens { padding:4px 12px calc(100px + var(--safe-bottom)); }
+.tabbar { background:rgba(21,23,28,.97); padding:8px 7px calc(8px + var(--safe-bottom)); }
+.tab-icon { font-size:19px; }
+.tab-label { font-size:10.5px; }
+@media (max-width:360px) {
+  .market-topbar { padding-left:10px; padding-right:10px; }
+  .market-header-actions { gap:9px; }
+  .market-section { padding-left:10px; padding-right:10px; }
+  .market-section-icon { width:33px; }
+}

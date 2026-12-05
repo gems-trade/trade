@@ -6,18 +6,9 @@
   const state = {
     initData: "",
     user: null,
-    items: [],
-    activeCategory: "all",
     activeTab: "catalog",
     selectedAmount: null,
     selectedItemId: null,
-  };
-
-  const CATEGORY_LABELS = {
-    all: "Все",
-    gifts: "Обычные",
-    rare: "Редкие",
-    legendary: "Легендарные",
   };
 
   // ---------- DOM refs ----------
@@ -25,9 +16,7 @@
   const appRoot = el("app");
   const offlineScreen = el("offline-screen");
   const balanceAmountEl = el("balance-amount");
-  const categoryRow = el("category-row");
   const catalogGrid = el("catalog-grid");
-  const catalogSkeleton = el("catalog-skeleton");
   const amountGrid = el("amount-grid");
   const customAmountWrap = el("custom-amount-wrap");
   const customAmountInput = el("custom-amount-input");
@@ -122,31 +111,12 @@
   });
 
   // ---------- Catalog ----------
-  function renderCategories() {
-    categoryRow.innerHTML = "";
-    const present = new Set(["all", ...state.items.map((i) => i.category)]);
-    Object.keys(CATEGORY_LABELS).forEach((cat) => {
-      if (!present.has(cat)) return;
-      const chip = document.createElement("button");
-      chip.className = "category-chip" + (cat === state.activeCategory ? " active" : "");
-      chip.textContent = CATEGORY_LABELS[cat];
-      chip.addEventListener("click", () => {
-        hapticLight();
-        state.activeCategory = cat;
-        renderCategories();
-        renderCatalog();
-      });
-      categoryRow.appendChild(chip);
-    });
-  }
-
+  // This stage intentionally shows a 404 instead of demo NFT cards.
   function renderCatalog() {
     catalogGrid.innerHTML = `
-      <div class="market-404">
-        <div class="error-code">404</div>
-        <div class="error-title">ERROR</div>
-        <div class="error-caption">NFT NOT FOUND</div>
-      </div>
+      <div class="market-error-code">404</div>
+      <div class="market-error-title">ERROR</div>
+      <div class="market-error-caption">NFT NOT FOUND</div>
     `;
   }
 
@@ -154,18 +124,6 @@
     const d = document.createElement("div");
     d.textContent = str;
     return d.innerHTML;
-  }
-
-  async function loadCatalog() {
-    try {
-      const data = await api("/api/catalog");
-      state.items = data.items;
-      catalogSkeleton.remove();
-      renderCategories();
-      renderCatalog();
-    } catch (e) {
-      showToast("Не удалось загрузить каталог", "error");
-    }
   }
 
   // ---------- Item sheet ----------
@@ -353,7 +311,6 @@
       state.user = authData.user;
       appRoot.classList.remove("hidden");
       animateBalance(authData.user.balance);
-      catalogSkeleton && catalogSkeleton.remove();
       renderCatalog();
     } catch (e) {
       offlineScreen.classList.remove("hidden");
