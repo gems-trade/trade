@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#111111" />
+  <title>MRKT</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main id="offline-screen" class="screen-state hidden">
+    <div class="state-panel"><div class="state-title">MRKT</div><p>Открой приложение через Telegram-бота.</p></div>
+  </main>
+
+  <main id="loading-screen" class="screen-state">
+    <div class="loading-dot"></div>
+  </main>
+
+  <main id="empty-screen" class="screen-state hidden">
+    <section class="error-panel">
+      <div class="error-code">404</div>
+      <div class="error-title">ERROR</div>
+    </section>
+  </main>
+
+  <main id="app" class="gift-page hidden">
+    <div class="gift-toolbar">
+      <a class="icon-button" id="telegram-link" href="#" target="_blank" rel="noopener" aria-label="Открыть в Telegram">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 3.5 18.3 20c-.2 1.1-.8 1.3-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.4.4-.8.4l.3-4.6 8.4-7.6c.4-.4-.1-.6-.6-.2L6.9 14.2 2.5 12.8c-1-.3-1-1 .2-1.5L20 4.1c.9-.3 1.7.2 1.5-.6Z"/></svg>
+      </a>
+      <button class="icon-button" id="share-button" type="button" aria-label="Поделиться">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+      </button>
+      <a class="icon-button info-button" id="info-link" href="#" target="_blank" rel="noopener" aria-label="Информация об NFT">i</a>
+    </div>
+
+    <section class="gift-summary">
+      <div class="gift-art">
+        <img id="gift-image" alt="" />
+        <span class="minted-label">Minted</span>
+      </div>
+      <h1 id="gift-name">—</h1>
+      <div class="gift-number" id="gift-number">#—</div>
+    </section>
+
+    <section class="attributes" aria-label="Атрибуты NFT">
+      <a class="attribute-row collection-row" id="collection-link" href="#" target="_blank" rel="noopener">
+        <span class="attribute-label">КОЛЛЕКЦИЯ</span>
+        <strong id="collection-name">— <span aria-hidden="true">↗</span></strong>
+      </a>
+      <div class="attribute-row">
+        <span class="attribute-label">МОДЕЛЬ</span>
+        <div class="attribute-value"><strong id="model-name">—</strong><span class="rarity" id="model-rarity"></span></div>
+      </div>
+      <div class="attribute-row">
+        <span class="attribute-label">ФОН</span>
+        <div class="attribute-value"><strong id="backdrop-name">—</strong><span class="rarity" id="backdrop-rarity"></span></div>
+      </div>
+      <div class="attribute-row">
+        <span class="attribute-label">СИМВОЛ</span>
+        <div class="attribute-value"><strong id="symbol-name">—</strong><span class="rarity" id="symbol-rarity"></span></div>
+      </div>
+    </section>
+
+    <div class="gift-actions">
+      <a class="open-gift-button" id="open-gift-button" href="#" target="_blank" rel="noopener">Открыть NFT в Telegram <span>↗</span></a>
+    </div>
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+* { box-sizing: border-box; }
+:root {
+  color-scheme: dark;
+  font-family: Inter, Arial, sans-serif;
+  background: #111214;
+  color: #eeeeef;
+}
+html, body { width:100%; min-height:100%; margin:0; background:#111214; }
+body { min-height:100vh; min-height:100dvh; }
+button, a { font:inherit; }
+.hidden { display:none !important; }
+
+.screen-state {
+  min-height:100vh; min-height:100dvh; padding:20px;
+  display:flex; align-items:center; justify-content:center; background:#111214;
+}
+.state-panel, .error-panel {
+  width:100%; max-width:420px; min-height:210px; padding:28px 18px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:12px; border:1px solid #303135; border-radius:14px; background:#252629;
+}
+.state-title { font-size:24px; font-weight:700; letter-spacing:2px; }
+.state-panel p { color:#9b9da3; text-align:center; font-size:14px; }
+.error-code { font-size:78px; line-height:1; font-weight:800; color:#d6d7d9; letter-spacing:2px; }
+.error-title { margin-top:3px; color:#9b9da3; font-size:14px; font-weight:700; letter-spacing:5px; }
+.loading-dot { width:24px; height:24px; border:2px solid #35363b; border-top-color:#e9c923; border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+.gift-page {
+  width:100%; max-width:520px; min-height:100vh; min-height:100dvh;
+  margin:0 auto; padding:18px 16px calc(22px + env(safe-area-inset-bottom));
+  background:#111214;
+}
+.gift-toolbar { height:34px; display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+.icon-button {
+  width:38px; height:38px; flex:0 0 38px; display:flex; align-items:center; justify-content:center;
+  padding:0; border:1px solid #292b30; border-radius:8px; background:#1b1d21; color:#d8d9dc;
+  text-decoration:none; cursor:pointer;
+}
+.icon-button svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+#telegram-link svg { fill:#c8cbd0; stroke:none; }
+.info-button { margin-left:auto; background:#ffd51c; border-color:#ffd51c; color:#181818; font-size:20px; font-weight:800; font-family:Georgia,serif; }
+.gift-summary { width:168px; margin:8px auto 22px; }
+.gift-art {
+  width:168px; height:168px; position:relative; overflow:hidden;
+  display:flex; align-items:center; justify-content:center;
+  border:1px solid #303238; border-radius:10px; background:#202226;
+}
+.gift-art img { display:block; width:100%; height:100%; object-fit:cover; }
+.minted-label {
+  position:absolute; bottom:8px; left:8px; padding:4px 7px; border-radius:4px;
+  background:rgba(255,255,255,.22); color:#e5e7e9; font-size:11px; font-weight:600;
+}
+.gift-summary h1 { margin:8px 0 3px; font-size:16px; line-height:1.25; font-weight:500; }
+.gift-number { color:#8e9096; font-size:12px; }
+.attributes { display:flex; flex-direction:column; gap:4px; }
+.attribute-row {
+  min-height:45px; padding:0 10px; display:flex; align-items:center; justify-content:space-between; gap:10px;
+  border:1px solid #292b30; border-radius:8px; background:#1c1e22; color:#ededee;
+  text-decoration:none;
+}
+.attribute-label { min-width:82px; color:#999ba1; font-size:12px; font-weight:700; letter-spacing:.1px; }
+.attribute-value { display:flex; align-items:center; justify-content:flex-end; gap:9px; min-width:0; }
+.attribute-value strong, .collection-row strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:500; }
+.collection-row strong { text-align:right; }
+.collection-row strong span { color:#bfc1c5; }
+.rarity {
+  flex:0 0 auto; min-width:39px; padding:4px 5px; border-radius:3px;
+  background:#393a23; color:#e7d33c; text-align:center; font-size:11px; font-weight:700;
+}
+.gift-actions { margin-top:38px; }
+.open-gift-button {
+  width:100%; min-height:46px; padding:0 16px; display:flex; align-items:center; justify-content:center; gap:10px;
+  border-radius:8px; background:#ffd51c; color:#171717; text-decoration:none; font-size:15px; font-weight:600;
+}
+.open-gift-button span { font-size:18px; }
+@media (max-width:360px) {
+  .gift-page { padding-left:12px; padding-right:12px; }
+  .attribute-label { min-width:72px; font-size:11px; }
+  .attribute-value strong, .collection-row strong { font-size:11px; }
+}
