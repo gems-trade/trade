@@ -16,13 +16,12 @@ def open_app_keyboard() -> InlineKeyboardMarkup:
             )
         ]
     ]
-    if config.COMMUNITY_URL:
-        rows.append(
-            [
-                InlineKeyboardButton(
-                    text=f"Вступайте в сообщество {config.SHOP_NAME}",
-                    url=config.COMMUNITY_URL,
-                )
-            ]
-        )
+    rows.append(
+        [
+            InlineKeyboardButton(
+                text="Вступайте в сообщество MRKT",
+                url="https://t.me/official_mrkt",
+            )
+        ]
+    )
     return InlineKeyboardMarkup(inline_keyboard=rows)
