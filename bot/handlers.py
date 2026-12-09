@@ -1,7 +1,8 @@
 import json
 import logging
 import secrets
-import re
+import aiohttp
+import os
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command
 from aiogram.types import Message, PreCheckoutQuery
@@ -39,21 +40,14 @@ async def cmd_start(message: Message) -> None:
     )
 
 async def cmd_genlink(message: Message) -> None:
-    # Парсим строку: /genlink "URL" "Коллекция" "Модель" "Фон" "Символ" Цена
-    text = message.text.replace("/genlink", "").strip()
-    matches = re.findall(r'"([^"]*)"', text)
+    args = message.text.replace("/genlink", "").strip().split()
     
-    if len(matches) < 5:
-        await message.answer(
-            'Формат: /genlink "URL_видео_или_фото" "Коллекция" "Модель" "Фон" "Символ" Цена\n'
-            'Пример: /genlink "https://example.com/nft.webm" "Faith Amulet" "Morning Dew" "Ranger Green" "Dolphin" 11'
-        )
+    if len(args) < 2:
+        await message.answer("Формат: /genlink https://t.me/nft/Имя-Айди Цена\nПример: /genlink https://t.me/nft/MythMask-2825 11")
         return
         
-    img_url, collection, model, bg, symbol = matches[:5]
-    
-    # Достаем цену (все, что после последней кавычки)
-    price_str = text.split(matches[4])[-1].strip()
+    url = args[0]
+    price_str = args[1]
     
     try:
         price = int(price_str)
@@ -61,13 +55,69 @@ async def cmd_genlink(message: Message) -> None:
         await message.answer("Ошибка: Цена должна быть числом.")
         return
 
+    msg = await message.answer("⏳ Скачиваем данные NFT из Telegram...")
+
+    # Достаем имя подарка из ссылки
+    name_part = url.split('/')[-1]
+    gift_slug = name_part.rsplit('-', 1)[0] # MythMask
+    
+    # Форматируем для API (MythMask -> myth_mask)
+    import re
+    api_name = re.sub(r'(?<!^)(?=[A-Z])', '_', gift_slug).lower()
+
+    img_url = ""
+    collection = gift_slug
+    model = "Original"
+    bg = "Default"
+    symbol = "Star"
+
+    try:
+        bot: Bot = message.bot
+        # 1. Ищем подарок в списке доступных
+        gifts = await bot.get_available_gifts()
+        
+        target_gift = None
+        for gift in gifts.gifts:
+            # Ищем по эмодзи или названию
+            if api_name in gift.sticker.emoji.lower() or gift_slug.lower() in gift.title.lower():
+                target_gift = gift
+                break
+                
+        if not target_gift:
+            # Если точного совпадения нет, берем первый попавшийся для теста
+            if len(gifts.gifts) > 0:
+                 target_gift = gifts.gifts[0]
+            else:
+                await msg.edit_text("❌ Не удалось найти подарок в API Telegram.")
+                return
+
+        # 2. Скачиваем анимированный стикер (WebM)
+        file_id = target_gift.sticker.file_id
+        file_info = await bot.get_file(file_id)
+        
+        # Создаем папку static, если ее нет
+        os.makedirs("webapp/static", exist_ok=True)
+        local_filename = f"{secrets.token_urlsafe(6)}.webm"
+        local_path = f"webapp/static/{local_filename}"
+        
+        # Скачиваем файл
+        await bot.download_file(file_info.file_path, local_path)
+        
+        # Формируем ссылку на наше приложение
+        img_url = f"{config.WEBAPP_URL}/static/{local_filename}"
+        
+    except Exception as e:
+        logger.error(f"Error parsing NFT: {e}")
+        await msg.edit_text(f"❌ Ошибка при скачивании: {e}")
+        return
+
     token = secrets.token_urlsafe(8)
     await database.create_scam_invoice(token, img_url, collection, model, bg, symbol, price)
     
-    bot_info = await message.bot.get_me()
+    bot_info = await bot.get_me()
     link = f"https://t.me/{bot_info.username}/app?startapp={token}"
     
-    await message.answer(
+    await msg.edit_text(
         f"✅ <b>Ссылка создана:</b>\n\n"
         f"📦 Коллекция: {collection}\n"
         f"🧬 Модель: {model}\n"
