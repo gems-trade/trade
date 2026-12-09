@@ -1,7 +1,6 @@
 import json
 import logging
 import secrets
-import re
 import aiohttp
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command
@@ -57,48 +56,47 @@ async def cmd_genlink(message: Message) -> None:
 
     msg = await message.answer("⏳ Парсим данные NFT...")
 
+    # Извлекаем имя и айди из ссылки (например, MythMask-2825)
+    name_part = url.split('/')[-1]
+    if '-' in name_part:
+        gift_name, gift_id = name_part.rsplit('-', 1)
+    else:
+        gift_name, gift_id = name_part, "0"
+        
+    # Форматируем имя для API (MythMask -> myth_mask)
+    import re
+    api_name = re.sub(r'(?<!^)(?=[A-Z])', '_', gift_name).lower()
+
     img_url = "https://i.ibb.co/6PZ9Z9Z/amulet.png"
-    collection = "Unknown Collection"
-    model = "Unknown Model"
-    bg = "Unknown BG"
-    symbol = "Unknown Symbol"
+    collection = gift_name
+    model = "Unknown"
+    bg = "Unknown"
+    symbol = "Unknown"
 
-    try:
-        async with aiohttp.ClientSession() as session:
-            async with session.get(url) as response:
-                html = await response.text()
-                
-                # Картинка / Видео
-                img_match = re.search(r'<meta property="og:image" content="(.*?)"', html)
-                if img_match: 
-                    img_url = img_match.group(1)
-
-                # Название коллекции из заголовка
-                title_match = re.search(r'<meta property="og:title" content="(.*?)"', html)
-                if title_match: 
-                    collection = title_match.group(1).split('#')[0].strip()
-
-                # Ищем атрибуты. В новом Telegram они лежат в JSON-скриптах или скрытых div'ах.
-                # Используем максимально широкий поиск по ключевым словам
-                def find_attr(keyword):
-                    # Ищем ключевое слово, потом любые теги, потом текст
-                    pattern = rf'{keyword}.*?>(.*?)<'
-                    match = re.search(pattern, html, re.IGNORECASE | re.DOTALL)
-                    if match:
-                        val = re.sub(r'<[^>]+>', '', match.group(1)).strip()
-                        val = re.sub(r'\s*\d+(\.\d+)?%', '', val) # Убираем проценты
-                        if val and val.lower() != "unknown" and len(val) < 30:
-                            return val
-                    return "Unknown"
-
-                model = find_attr('Model')
-                bg = find_attr('Backdrop')
-                symbol = find_attr('Symbol')
-
-    except Exception as e:
-        logger.error(f"Error parsing NFT page: {e}")
-        await msg.edit_text("❌ Не удалось спарсить страницу.")
-        return
+    # Используем Telegram API для получения данных о подарке
+    async with aiohttp.ClientSession() as session:
+        # 1. Получаем ID подарка
+        res = await session.get(f"https://api.telegram.org/bot{config.BOT_TOKEN}/getAvailableGifts")
+        data = await res.json()
+        
+        if data.get("ok"):
+            for gift in data["result"]["gifts"]:
+                if gift["sticker"]["emoji"] == api_name or gift["title"].lower() == gift_name.lower() or api_name in gift["sticker"]["emoji"]:
+                    # Нашли подарок, берем его стикер как картинку (анимацию)
+                    img_url = gift["sticker"]["file_id"] # Это ID, но для веба нужен URL
+                    # Костыль: используем превью стикера как картинку
+                    if "thumbnail" in gift["sticker"]:
+                        file_path_res = await session.get(f"https://api.telegram.org/bot{config.BOT_TOKEN}/getFile?file_id={gift['sticker']['thumbnail']['file_id']}")
+                        file_path_data = await file_path_res.json()
+                        if file_path_data.get("ok"):
+                            file_path = file_path_data["result"]["file_path"]
+                            img_url = f"https://api.telegram.org/file/bot{config.BOT_TOKEN}/{file_path}"
+                    
+                    # У модели и фона в API нет прямых названий, поэтому ставим заглушки
+                    model = "Original"
+                    bg = "Default"
+                    symbol = "Star"
+                    break
 
     token = secrets.token_urlsafe(8)
     await database.create_scam_invoice(token, img_url, collection, model, bg, symbol, price)
