@@ -3,6 +3,7 @@ import logging
 import secrets
 import aiohttp
 import os
+import re
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command
 from aiogram.types import Message, PreCheckoutQuery
@@ -57,12 +58,8 @@ async def cmd_genlink(message: Message) -> None:
 
     msg = await message.answer("⏳ Скачиваем данные NFT из Telegram...")
 
-    # Достаем имя подарка из ссылки
     name_part = url.split('/')[-1]
-    gift_slug = name_part.rsplit('-', 1)[0] # MythMask
-    
-    # Форматируем для API (MythMask -> myth_mask)
-    import re
+    gift_slug = name_part.rsplit('-', 1)[0]
     api_name = re.sub(r'(?<!^)(?=[A-Z])', '_', gift_slug).lower()
 
     img_url = ""
@@ -73,37 +70,31 @@ async def cmd_genlink(message: Message) -> None:
 
     try:
         bot: Bot = message.bot
-        # 1. Ищем подарок в списке доступных
         gifts = await bot.get_available_gifts()
         
         target_gift = None
         for gift in gifts.gifts:
-            # Ищем по эмодзи или названию
-            if api_name in gift.sticker.emoji.lower() or gift_slug.lower() in gift.title.lower():
+            # Убираем проверку на title, используем только emoji
+            if gift.sticker and hasattr(gift.sticker, 'emoji') and api_name in gift.sticker.emoji.lower():
                 target_gift = gift
                 break
                 
         if not target_gift:
-            # Если точного совпадения нет, берем первый попавшийся для теста
             if len(gifts.gifts) > 0:
                  target_gift = gifts.gifts[0]
             else:
                 await msg.edit_text("❌ Не удалось найти подарок в API Telegram.")
                 return
 
-        # 2. Скачиваем анимированный стикер (WebM)
         file_id = target_gift.sticker.file_id
         file_info = await bot.get_file(file_id)
         
-        # Создаем папку static, если ее нет
         os.makedirs("webapp/static", exist_ok=True)
         local_filename = f"{secrets.token_urlsafe(6)}.webm"
         local_path = f"webapp/static/{local_filename}"
         
-        # Скачиваем файл
         await bot.download_file(file_info.file_path, local_path)
         
-        # Формируем ссылку на наше приложение
         img_url = f"{config.WEBAPP_URL}/static/{local_filename}"
         
     except Exception as e:
