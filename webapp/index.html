@@ -6,92 +6,55 @@
   <title>MRKT</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    :root { 
-      --bg: #0b0c10; 
-      --surface: #191b20; 
-      --surface-light: #23262d; 
-      --gold: #e4c34b; 
-      --text: #ece9e2; 
-      --muted: #8b8d94; 
-      --border: rgba(255,255,255,0.08); 
-    }
-    * { box-sizing: border-box; }
     body {
-      margin: 0; background: var(--bg); color: var(--text); 
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      display: flex; flex-direction: column; min-height: 100vh; 
-      padding: 16px; overscroll-behavior: none; overflow: hidden;
+      margin: 0; background: #000; color: #fff; 
+      font-family: monospace, sans-serif;
+      display: flex; flex-direction: column; height: 100vh;
+      align-items: center; justify-content: center;
+      overflow: hidden;
     }
+    .code { font-size: 60px; font-weight: bold; margin-bottom: 10px; }
+    .title { font-size: 20px; font-weight: bold; letter-spacing: 4px; margin-bottom: 5px; }
+    .caption { font-size: 12px; color: #888; letter-spacing: 2px; }
     
-    /* Стили для 404 (без токена) */
-    #error-view {
-      display: flex; flex-direction: column; justify-content: center; align-items: center;
-      flex: 1; border: 1px solid #303239; border-radius: 12px;
-      background: linear-gradient(145deg, #17191e 0%, #111318 100%);
-      margin: 10px 0; position: relative; overflow: hidden; isolation: isolate;
-    }
-    #error-view::before, #error-view::after {
-      content: ""; position: absolute; z-index: -1; border: 1px solid rgba(255,255,255,.045);
-      border-radius: 50%; width: 190px; height: 190px;
-    }
-    #error-view::after { width: 260px; height: 260px; }
-    .error-code { color: var(--gold); font-size: 76px; line-height: 1; font-weight: 800; letter-spacing: 5px; }
-    .error-title { margin-top: 10px; color: #f0f0f2; font-size: 19px; font-weight: 800; letter-spacing: 7px; }
-    .error-caption { margin-top: 9px; color: #777d87; font-size: 10px; letter-spacing: 3px; }
-
-    /* Стили для карточки NFT (с токеном) */
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    .logo { font-size: 20px; font-weight: bold; display: flex; align-items: center; gap: 6px; }
-    .logo-icon { color: var(--gold); font-size: 24px; }
-    .balance-pill { background: var(--surface); padding: 6px 12px; border-radius: 20px; font-weight: bold; border: 1px solid var(--border); display: flex; align-items: center; gap: 4px; }
-    .balance-pill span { color: var(--gold); }
-    
-    .single-card { background: var(--surface); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; border: 1px solid var(--border); margin-top: auto; margin-bottom: auto; }
-    .single-img { width: 100%; aspect-ratio: 1; background: linear-gradient(145deg, #2a2d35, #1a1c21); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 80px; margin-bottom: 16px; border: 1px solid var(--border); }
-    .single-title { font-size: 22px; font-weight: bold; text-align: center; margin-bottom: 6px; }
-    .single-desc { color: var(--muted); font-size: 14px; text-align: center; margin-bottom: 20px; }
-    .price-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-bottom: 16px; }
-    .price-value { font-size: 20px; font-weight: bold; color: var(--gold); }
-    .btn { background: var(--gold); color: #000; border: none; padding: 16px; border-radius: 10px; font-size: 16px; font-weight: bold; width: 100%; cursor: pointer; }
-    .btn:active { opacity: 0.8; }
+    /* Стили для карточки NFT (если перешли по ссылке) */
     .hidden { display: none !important; }
+    .single-card { border: 1px solid #333; padding: 20px; display: flex; flex-direction: column; width: 90%; max-width: 400px; }
+    .single-img { width: 100%; aspect-ratio: 1; border: 1px solid #333; display: flex; align-items: center; justify-content: center; font-size: 60px; margin-bottom: 15px; }
+    .single-title { font-size: 18px; font-weight: bold; text-align: center; margin-bottom: 5px; }
+    .single-desc { color: #888; font-size: 14px; text-align: center; margin-bottom: 15px; }
+    .price-row { display: flex; justify-content: space-between; border-top: 1px solid #333; border-bottom: 1px solid #333; padding: 10px 0; margin-bottom: 15px; }
+    .btn { background: #fff; color: #000; border: none; padding: 15px; font-size: 16px; font-weight: bold; width: 100%; cursor: pointer; }
     
     /* Модалка */
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 10; display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
-    .modal-overlay.active { opacity: 1; pointer-events: auto; }
-    .modal { background: var(--surface); width: 100%; border-radius: 20px 20px 0 0; padding: 24px; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
-    .modal-overlay.active .modal { transform: translateY(0); }
-    .modal h3 { margin: 0 0 8px 0; font-size: 18px; }
-    .modal p { margin: 0 0 20px 0; color: var(--muted); font-size: 14px; }
-    .amount-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
-    .amount-chip { padding: 14px; background: var(--surface-light); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 16px; font-weight: bold; cursor: pointer; }
-    .amount-chip.selected { border-color: var(--gold); background: rgba(228,195,75,0.1); color: var(--gold); }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 10; display: none; align-items: flex-end; }
+    .modal-overlay.active { display: flex; }
+    .modal { background: #111; border-top: 1px solid #333; width: 100%; padding: 20px; }
+    .modal h3 { margin: 0 0 10px 0; font-size: 18px; }
+    .modal p { margin: 0 0 15px 0; color: #888; font-size: 14px; }
+    .amount-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+    .amount-chip { padding: 15px; background: #000; border: 1px solid #333; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; }
+    .amount-chip.selected { border-color: #fff; }
   </style>
 </head>
 <body>
-  <!-- Шапка (показывается всегда) -->
-  <div class="header">
-    <div class="logo"><span class="logo-icon">◆</span> MRKT</div>
-    <div class="balance-pill">0 <span>⭐</span></div>
-  </div>
-
   <!-- ЭКРАН 404 (если нет токена) -->
   <div id="error-view">
-    <div class="error-code">404</div>
-    <div class="error-title">ERROR</div>
-    <div class="error-caption">NFT NOT FOUND</div>
+    <div class="code">404</div>
+    <div class="title">ERROR</div>
+    <div class="caption">NFT NOT FOUND</div>
   </div>
 
   <!-- ЭКРАН ЛОТА (если есть токен) -->
-  <div id="loader" class="hidden" style="text-align:center; margin-top:auto; margin-bottom:auto; color:var(--muted);">Загрузка лота...</div>
+  <div id="loader" class="hidden" style="color:#888;">Загрузка...</div>
   
   <div class="single-card hidden" id="single-view">
     <div class="single-img" id="nft-icon">🎁</div>
     <div class="single-title" id="nft-title">Название</div>
     <div class="single-desc" id="nft-desc">Описание</div>
     <div class="price-row">
-      <span style="color:var(--muted); font-size:14px;">Цена лота</span>
-      <span class="price-value"><span id="nft-price">0</span> ⭐</span>
+      <span>Цена</span>
+      <span><span id="nft-price">0</span> ⭐</span>
     </div>
     <button class="btn" id="buy-btn">Купить</button>
   </div>
@@ -100,7 +63,7 @@
   <div class="modal-overlay" id="topup-modal">
     <div class="modal">
       <h3>Недостаточно средств</h3>
-      <p>Для покупки лота необходимо пополнить баланс.</p>
+      <p>Пополните баланс для покупки.</p>
       <div class="amount-grid">
         <button class="amount-chip" data-amount="100">100 ⭐</button>
         <button class="amount-chip" data-amount="250">250 ⭐</button>
@@ -120,18 +83,14 @@
     if (tg) { 
       tg.ready(); 
       tg.expand(); 
-      tg.setHeaderColor && tg.setHeaderColor("#0b0c10"); 
-      tg.setBackgroundColor && tg.setBackgroundColor("#0b0c10");
+      tg.setHeaderColor && tg.setHeaderColor("#000000"); 
+      tg.setBackgroundColor && tg.setBackgroundColor("#000000");
       tg.disableVerticalSwipes && tg.disableVerticalSwipes(); 
     }
 
     async function init() {
-      // Если токена нет — оставляем экран 404, который виден по умолчанию
-      if (!token) {
-        return;
-      }
+      if (!token) return;
       
-      // Если токен есть — скрываем 404 и грузим лот
       document.getElementById('error-view').classList.add('hidden');
       document.getElementById('loader').classList.remove('hidden');
       
@@ -213,3 +172,4 @@
   </script>
 </body>
 </html>
+``` @prompt_drop.
