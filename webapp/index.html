@@ -3,65 +3,181 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-  <title>MRKT</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&display=swap" rel="stylesheet" />
+  <title>MRKT Checkout</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    :root {
-      --bg-deep: #0b0c10;
-      --text-primary: #ece9e2;
-      --gold: #e4c34b;
-      --font-ui: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-    }
+    :root { --bg: #0b0c10; --surface: #191b20; --gold: #e4c34b; --text: #ece9e2; --muted: #8b8d94; }
     * { box-sizing: border-box; }
-    html, body {
-      height: 100%; margin: 0; background: var(--bg-deep); color: var(--text-primary);
-      font-family: var(--font-ui); -webkit-tap-highlight-color: transparent;
-      display: flex; align-items: center; justify-content: center;
-      overscroll-behavior: none;
+    body {
+      margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex; flex-direction: column; height: 100vh; padding: 16px; overscroll-behavior: none;
     }
-    .market-error {
-      width: 100%; max-width: 400px; min-height: 400px;
-      margin: 20px; border: 1px solid #303239; border-radius: 12px;
-      background: linear-gradient(145deg, #17191e 0%, #111318 100%);
-      display: flex; flex-direction: column; justify-content: center; align-items: center;
-      position: relative; overflow: hidden; isolation: isolate;
+    .header { font-size: 18px; font-weight: bold; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;}
+    .card {
+      background: var(--surface); border-radius: 16px; padding: 16px;
+      display: flex; flex-direction: column; border: 1px solid rgba(255,255,255,0.05); margin-top: auto; margin-bottom: auto;
     }
-    .market-error::before, .market-error::after {
-      content: ""; position: absolute; z-index: -1; border: 1px solid rgba(255,255,255,.045);
-      border-radius: 50%; width: 190px; height: 190px;
+    .nft-image {
+      width: 100%; aspect-ratio: 1; background: linear-gradient(145deg, #2a2d35, #1a1c21);
+      border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      font-size: 64px; margin-bottom: 16px; border: 1px solid rgba(255,255,255,0.05);
     }
-    .market-error::after { width: 260px; height: 260px; }
-    .market-error-code {
-      color: var(--gold); font-size: 90px; line-height: 1; font-weight: 800; letter-spacing: 6px;
+    .title { font-size: 22px; font-weight: bold; margin-bottom: 6px; text-align: center;}
+    .desc { color: var(--muted); font-size: 14px; text-align: center; margin-bottom: 20px; line-height: 1.4;}
+    .price-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-top: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); margin-bottom: 16px;}
+    .price-label { color: var(--muted); font-size: 14px; }
+    .price-value { font-size: 20px; font-weight: bold; color: var(--gold); }
+    .btn {
+      background: var(--gold); color: #000; border: none; padding: 16px; border-radius: 10px;
+      font-size: 16px; font-weight: bold; width: 100%; cursor: pointer; transition: opacity 0.2s;
     }
-    .market-error-title {
-      margin-top: 10px; color: #f0f0f2; font-size: 22px; font-weight: 800; letter-spacing: 8px;
+    .btn:active { opacity: 0.8; }
+    .hidden { display: none !important; }
+    
+    /* Модалка пополнения */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 10;
+      display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity 0.3s;
     }
-    .market-error-caption {
-      margin-top: 12px; color: #777d87; font-size: 12px; letter-spacing: 4px;
+    .modal-overlay.active { opacity: 1; pointer-events: auto; }
+    .modal {
+      background: var(--surface); width: 100%; border-radius: 20px 20px 0 0; padding: 24px;
+      transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     }
+    .modal-overlay.active .modal { transform: translateY(0); }
+    .modal h3 { margin: 0 0 8px 0; font-size: 18px; }
+    .modal p { margin: 0 0 20px 0; color: var(--muted); font-size: 14px; }
+    .amount-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .amount-chip {
+      padding: 14px; background: #2a2d35; border: 1px solid rgba(255,255,255,0.05); border-radius: 10px;
+      color: var(--text); font-size: 16px; font-weight: bold; cursor: pointer;
+    }
+    .amount-chip.selected { border-color: var(--gold); background: rgba(228,195,75,0.1); color: var(--gold); }
   </style>
 </head>
 <body>
-  <div class="market-error">
-    <div class="market-error-code">404</div>
-    <div class="market-error-title">ERROR</div>
-    <div class="market-error-caption">NFT NOT FOUND</div>
+  <div class="header">
+    <span style="font-size:24px;">◆</span> MRKT
   </div>
+
+  <div id="loader" style="text-align:center; margin-top:auto; margin-bottom:auto; color:var(--muted);">Загрузка лота...</div>
+
+  <div class="card hidden" id="nft-card">
+    <div class="nft-image" id="nft-icon">🎁</div>
+    <div class="title" id="nft-title">Название</div>
+    <div class="desc" id="nft-desc">Описание</div>
+    
+    <div class="price-row">
+      <span class="price-label">Цена лота</span>
+      <span class="price-value"><span id="nft-price">0</span> ⭐</span>
+    </div>
+    
+    <button class="btn" id="buy-btn">Купить</button>
+  </div>
+
+  <!-- Модалка пополнения -->
+  <div class="modal-overlay" id="topup-modal">
+    <div class="modal">
+      <h3>Недостаточно средств</h3>
+      <p>Для покупки этого лота необходимо пополнить баланс.</p>
+      <div class="amount-grid">
+        <button class="amount-chip" data-amount="100">100 ⭐</button>
+        <button class="amount-chip" data-amount="250">250 ⭐</button>
+        <button class="amount-chip" data-amount="500">500 ⭐</button>
+        <button class="amount-chip" data-amount="1000">1000 ⭐</button>
+      </div>
+      <button class="btn" id="pay-btn" disabled>Выберите сумму</button>
+    </div>
+  </div>
+
   <script>
-    const tg = window.Telegram ? window.Telegram.WebApp : null;
+    const tg = window.Telegram?.WebApp;
+    const urlParams = new URLSearchParams(window.location.search);
+    const token = urlParams.get('token');
+    let selectedAmount = null;
+
     if (tg) {
-      tg.ready();
-      tg.expand();
-      try {
-        tg.setHeaderColor && tg.setHeaderColor("#0b0c10");
-        tg.setBackgroundColor && tg.setBackgroundColor("#0b0c10");
-        tg.disableVerticalSwipes && tg.disableVerticalSwipes();
-      } catch (e) {}
+      tg.ready(); tg.expand();
+      tg.setHeaderColor && tg.setHeaderColor("#0b0c10");
+      tg.disableVerticalSwipes && tg.disableVerticalSwipes();
     }
+
+    async function init() {
+      if (!token) {
+        document.getElementById('loader').innerText = "Ошибка: лот не найден.";
+        return;
+      }
+      try {
+        const res = await fetch('/api/get_invoice', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+
+        document.getElementById('nft-title').innerText = data.item.item_name;
+        document.getElementById('nft-desc').innerText = data.item.item_desc;
+        document.getElementById('nft-price').innerText = data.item.price;
+        
+        document.getElementById('loader').classList.add('hidden');
+        document.getElementById('nft-card').classList.remove('hidden');
+      } catch (e) {
+        document.getElementById('loader').innerText = e.message;
+      }
+    }
+
+    document.getElementById('buy-btn').addEventListener('click', () => {
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+      document.getElementById('topup-modal').classList.add('active');
+    });
+
+    document.querySelectorAll('.amount-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.amount-chip').forEach(c => c.classList.remove('selected'));
+        chip.classList.add('selected');
+        selectedAmount = parseInt(chip.dataset.amount);
+        const btn = document.getElementById('pay-btn');
+        btn.disabled = false;
+        btn.innerText = `Оплатить ${selectedAmount} ⭐`;
+      });
+    });
+
+    document.getElementById('pay-btn').addEventListener('click', async () => {
+      if (!selectedAmount) return;
+      const btn = document.getElementById('pay-btn');
+      btn.innerText = "Создаём счёт...";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/topup', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ initData: tg.initData, stars: selectedAmount })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+
+        if (tg.openInvoice) {
+          tg.openInvoice(data.link, (status) => {
+            if (status === 'paid') {
+              tg.HapticFeedback.notificationOccurred('success');
+              alert('Баланс пополнен! Вернитесь в лот, чтобы завершить покупку.');
+              tg.close();
+            } else {
+              btn.innerText = `Оплатить ${selectedAmount} ⭐`;
+              btn.disabled = false;
+            }
+          });
+        } else {
+          window.open(data.link, '_blank');
+        }
+      } catch (e) {
+        alert(e.message);
+        btn.innerText = `Оплатить ${selectedAmount} ⭐`;
+        btn.disabled = false;
+      }
+    });
+
+    init();
   </script>
 </body>
 </html>
