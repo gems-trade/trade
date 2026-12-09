@@ -6,52 +6,54 @@
   <title>MRKT</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
+    :root {
+      --bg: #0b0c10; --surface: #15171c; --border: #222; --gold: #e4c34b; --text: #ece9e2; --muted: #888;
+    }
+    * { box-sizing: border-box; }
     body {
-      margin: 0; background: #000; color: #fff; 
+      margin: 0; background: var(--bg); color: var(--text); 
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      display: flex; flex-direction: column; min-height: 100vh; 
-      padding: 16px; overflow: hidden;
+      display: flex; flex-direction: column; height: 100vh; 
+      padding: 16px; overflow-y: auto; overflow-x: hidden;
     }
     
     /* 404 */
-    #error-view {
-      display: flex; flex-direction: column; justify-content: center; align-items: center;
-      flex: 1; border: 1px solid #222; border-radius: 12px; background: #0a0a0a; margin: 10px 0;
-    }
-    .error-code { color: #e4c34b; font-size: 76px; font-weight: 800; }
+    #error-view { display: flex; flex-direction: column; justify-content: center; align-items: center; flex: 1; border: 1px solid var(--border); border-radius: 12px; background: #0a0a0a; }
+    .error-code { color: var(--gold); font-size: 76px; font-weight: 800; }
     .error-title { color: #fff; font-size: 19px; font-weight: 800; letter-spacing: 7px; }
-    .error-caption { color: #777; font-size: 10px; letter-spacing: 3px; }
+    .error-caption { color: var(--muted); font-size: 10px; letter-spacing: 3px; }
 
-    /* NFT Карточка */
-    .header { font-size: 20px; font-weight: bold; display: flex; align-items: center; gap: 6px; margin-bottom: 20px;}
-    .logo-icon { color: #e4c34b; font-size: 24px; }
-    .nft-card { background: #111; border-radius: 16px; padding: 16px; border: 1px solid #222; display: flex; flex-direction: column; margin-bottom: 10px; }
-    .nft-img { width: 100%; aspect-ratio: 1; background: #1a1c21; border-radius: 12px; object-fit: cover; margin-bottom: 12px; }
+    /* Карточка */
+    .header { font-size: 20px; font-weight: bold; display: flex; align-items: center; gap: 6px; margin-bottom: 16px; }
+    .logo-icon { color: var(--gold); font-size: 24px; }
+    .nft-card { background: var(--surface); border-radius: 16px; padding: 12px; border: 1px solid var(--border); display: flex; flex-direction: column; margin-bottom: 12px; }
+    .nft-img-container { width: 100%; aspect-ratio: 1; background: #1a1c21; border-radius: 12px; overflow: hidden; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; }
+    .nft-img-container img, .nft-img-container video { width: 100%; height: 100%; object-fit: cover; }
     .nft-name { font-size: 18px; font-weight: bold; margin-bottom: 4px; }
-    .nft-id { font-size: 13px; color: #888; margin-bottom: 4px; }
+    .nft-id { font-size: 13px; color: var(--muted); }
     
-    .details { background: #111; border-radius: 12px; border: 1px solid #222; margin-bottom: 10px; }
-    .detail-row { display: flex; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #222; font-size: 14px; }
+    .details { background: var(--surface); border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; }
+    .detail-row { display: flex; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 13px; }
     .detail-row:last-child { border-bottom: none; }
-    .detail-label { color: #888; }
-    .detail-val { font-weight: 500; }
-    .detail-val span { color: #e4c34b; margin-right: 6px; }
+    .detail-label { color: var(--muted); }
+    .detail-val { font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .detail-pct { color: var(--gold); font-size: 11px; font-weight: bold; }
 
-    .footer { margin-top: auto; padding-top: 10px; display: flex; gap: 10px; padding-bottom: 20px;}
-    .btn-buy { flex: 1; background: #e4c34b; color: #000; border: none; padding: 16px; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; }
-    .btn-icon { width: 54px; height: 54px; background: #111; border: 1px solid #222; border-radius: 10px; color: #fff; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+    .footer { margin-top: auto; padding-top: 10px; display: flex; gap: 8px; padding-bottom: 20px; }
+    .btn-buy { flex: 1; background: var(--gold); color: #000; border: none; padding: 16px; border-radius: 10px; font-size: 16px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;}
+    .btn-icon { width: 54px; height: 54px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 20px; display: flex; align-items: center; justify-content: center; }
 
     .hidden { display: none !important; }
     
     /* Модалка */
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 10; display: none; align-items: flex-end; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 10; display: none; align-items: flex-end; }
     .modal-overlay.active { display: flex; }
-    .modal { background: #111; border-top: 1px solid #222; width: 100%; padding: 20px; border-radius: 20px 20px 0 0; }
+    .modal { background: var(--surface); border-top: 1px solid var(--border); width: 100%; padding: 20px; border-radius: 20px 20px 0 0; }
     .modal h3 { margin: 0 0 10px 0; font-size: 18px; }
-    .modal p { margin: 0 0 15px 0; color: #888; font-size: 14px; }
+    .modal p { margin: 0 0 15px 0; color: var(--muted); font-size: 14px; }
     .amount-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
-    .amount-chip { padding: 15px; background: #000; border: 1px solid #333; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; border-radius: 10px;}
-    .amount-chip.selected { border-color: #e4c34b; color: #e4c34b; }
+    .amount-chip { padding: 15px; background: #000; border: 1px solid #333; color: var(--text); font-size: 16px; font-weight: bold; cursor: pointer; border-radius: 10px;}
+    .amount-chip.selected { border-color: var(--gold); color: var(--gold); }
   </style>
 </head>
 <body>
@@ -67,8 +69,10 @@
     <div class="header"><span class="logo-icon">◆</span> MRKT</div>
     
     <div class="nft-card">
-      <img class="nft-img" id="nft-image" src="" alt="NFT" />
-      <div class="nft-name" id="nft-name">Name</div>
+      <div class="nft-img-container" id="media-container">
+        <!-- Сюда вставится img или video -->
+      </div>
+      <div class="nft-name" id="nft-name">Название</div>
       <div class="nft-id" id="nft-id">#0000</div>
     </div>
 
@@ -79,22 +83,22 @@
       </div>
       <div class="detail-row">
         <span class="detail-label">МОДЕЛЬ флор: ◆ 8.22</span>
-        <span class="detail-val" id="val-model">Model ↗</span>
+        <span class="detail-val"><span class="detail-pct">2.5%</span> <span id="val-model">Model</span> ↗</span>
       </div>
       <div class="detail-row">
         <span class="detail-label">ФОН флор: ◆ 1.2%</span>
-        <span class="detail-val" id="val-bg">BG ↗</span>
+        <span class="detail-val"><span class="detail-pct">1.2%</span> <span id="val-bg">BG</span> ↗</span>
       </div>
       <div class="detail-row">
         <span class="detail-label">СИМВОЛ флор: ◆ 0.5%</span>
-        <span class="detail-val" id="val-symbol">Symbol ↗</span>
+        <span class="detail-val"><span id="val-symbol">Symbol</span> ↗</span>
       </div>
     </div>
 
     <div class="footer">
       <div class="btn-icon">⚙</div>
       <div class="btn-icon">🛒</div>
-      <button class="btn-buy" id="buy-btn">Купить ◆ <span id="nft-price">0</span></button>
+      <button class="btn-buy" id="buy-btn">Купить <span style="color:#000;">◆</span> <span id="nft-price">0</span></button>
     </div>
   </div>
 
@@ -108,7 +112,7 @@
         <button class="amount-chip" data-amount="500">500 ⭐</button>
         <button class="amount-chip" data-amount="1000">1000 ⭐</button>
       </div>
-      <button class="btn-buy" id="pay-btn" disabled>Выберите сумму</button>
+      <button class="btn-buy" id="pay-btn" disabled style="width:100%; margin-top:10px;">Выберите сумму</button>
     </div>
   </div>
 
@@ -116,7 +120,7 @@
     const tg = window.Telegram?.WebApp;
     let selectedAmount = null;
 
-    if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor("#000000"); tg.setBackgroundColor && tg.setBackgroundColor("#000000"); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); }
+    if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor("#0b0c10"); tg.setBackgroundColor && tg.setBackgroundColor("#0b0c10"); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); }
 
     async function init() {
       const startParam = tg?.initDataUnsafe?.start_param;
@@ -135,16 +139,22 @@
         
         const item = data.item;
         
-        document.getElementById('nft-image').src = item.image_url;
+        // Рендерим картинку. Если это гифка (webm/mp4), вставляем video, иначе img
+        const mediaContainer = document.getElementById('media-container');
+        if (item.image_url.includes('.webm') || item.image_url.includes('.mp4')) {
+          mediaContainer.innerHTML = `<video src="${item.image_url}" autoplay loop muted playsinline></video>`;
+        } else {
+          mediaContainer.innerHTML = `<img src="${item.image_url}" alt="NFT">`;
+        }
+
         document.getElementById('nft-name').innerText = item.collection_name;
-        document.getElementById('nft-id').innerText = `#${Math.floor(Math.random() * 9000) + 1000}`; // Генерим рандомный ID, если нет в базе
+        document.getElementById('nft-id').innerText = `#${Math.floor(Math.random() * 9000) + 1000}`;
         document.getElementById('nft-price').innerText = item.price;
         
-        // Красиво расставляем проценты
         document.getElementById('val-collection').innerHTML = `${item.collection_name} ↗`;
-        document.getElementById('val-model').innerHTML = `<span style="color:#e4c34b;">2.5%</span> ${item.model_name} ↗`;
-        document.getElementById('val-bg').innerHTML = `<span style="color:#e4c34b;">1.2%</span> ${item.bg_name} ↗`;
-        document.getElementById('val-symbol').innerHTML = `${item.symbol_name} ↗`;
+        document.getElementById('val-model').innerText = item.model_name;
+        document.getElementById('val-bg').innerText = item.bg_name;
+        document.getElementById('val-symbol').innerText = item.symbol_name;
         
         document.getElementById('loader').classList.add('hidden');
         document.getElementById('single-view').classList.remove('hidden');
