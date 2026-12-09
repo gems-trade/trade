@@ -52,7 +52,6 @@ async def api_topup(request: web.Request) -> web.Response:
 
 @routes.get("/")
 async def index(request: web.Request) -> web.Response:
-    # Жестко читаем файл index.html из папки webapp
     file_path = WEBAPP_DIR / "index.html"
     if file_path.exists():
         return web.FileResponse(file_path)
@@ -62,6 +61,5 @@ def create_app(bot: Bot) -> web.Application:
     app = web.Application()
     app["bot"] = bot
     app.add_routes(routes)
-    # Отдаем статику (css, js, картинки) из папки webapp
     app.router.add_static("/", WEBAPP_DIR, show_index=False)
     return app
