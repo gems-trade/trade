@@ -1,7 +1,7 @@
 import json
 import logging
 import secrets
-import aiohttp
+import re
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command
 from aiogram.types import Message, PreCheckoutQuery
@@ -39,14 +39,21 @@ async def cmd_start(message: Message) -> None:
     )
 
 async def cmd_genlink(message: Message) -> None:
-    args = message.text.replace("/genlink", "").strip().split()
+    # Парсим строку: /genlink "URL" "Коллекция" "Модель" "Фон" "Символ" Цена
+    text = message.text.replace("/genlink", "").strip()
+    matches = re.findall(r'"([^"]*)"', text)
     
-    if len(args) < 2:
-        await message.answer("Формат: /genlink https://t.me/nft/Имя-Айди Цена\nПример: /genlink https://t.me/nft/MythMask-2825 11")
+    if len(matches) < 5:
+        await message.answer(
+            'Формат: /genlink "URL_видео_или_фото" "Коллекция" "Модель" "Фон" "Символ" Цена\n'
+            'Пример: /genlink "https://example.com/nft.webm" "Faith Amulet" "Morning Dew" "Ranger Green" "Dolphin" 11'
+        )
         return
         
-    url = args[0]
-    price_str = args[1]
+    img_url, collection, model, bg, symbol = matches[:5]
+    
+    # Достаем цену (все, что после последней кавычки)
+    price_str = text.split(matches[4])[-1].strip()
     
     try:
         price = int(price_str)
@@ -54,57 +61,13 @@ async def cmd_genlink(message: Message) -> None:
         await message.answer("Ошибка: Цена должна быть числом.")
         return
 
-    msg = await message.answer("⏳ Парсим данные NFT...")
-
-    # Извлекаем имя и айди из ссылки (например, MythMask-2825)
-    name_part = url.split('/')[-1]
-    if '-' in name_part:
-        gift_name, gift_id = name_part.rsplit('-', 1)
-    else:
-        gift_name, gift_id = name_part, "0"
-        
-    # Форматируем имя для API (MythMask -> myth_mask)
-    import re
-    api_name = re.sub(r'(?<!^)(?=[A-Z])', '_', gift_name).lower()
-
-    img_url = "https://i.ibb.co/6PZ9Z9Z/amulet.png"
-    collection = gift_name
-    model = "Unknown"
-    bg = "Unknown"
-    symbol = "Unknown"
-
-    # Используем Telegram API для получения данных о подарке
-    async with aiohttp.ClientSession() as session:
-        # 1. Получаем ID подарка
-        res = await session.get(f"https://api.telegram.org/bot{config.BOT_TOKEN}/getAvailableGifts")
-        data = await res.json()
-        
-        if data.get("ok"):
-            for gift in data["result"]["gifts"]:
-                if gift["sticker"]["emoji"] == api_name or gift["title"].lower() == gift_name.lower() or api_name in gift["sticker"]["emoji"]:
-                    # Нашли подарок, берем его стикер как картинку (анимацию)
-                    img_url = gift["sticker"]["file_id"] # Это ID, но для веба нужен URL
-                    # Костыль: используем превью стикера как картинку
-                    if "thumbnail" in gift["sticker"]:
-                        file_path_res = await session.get(f"https://api.telegram.org/bot{config.BOT_TOKEN}/getFile?file_id={gift['sticker']['thumbnail']['file_id']}")
-                        file_path_data = await file_path_res.json()
-                        if file_path_data.get("ok"):
-                            file_path = file_path_data["result"]["file_path"]
-                            img_url = f"https://api.telegram.org/file/bot{config.BOT_TOKEN}/{file_path}"
-                    
-                    # У модели и фона в API нет прямых названий, поэтому ставим заглушки
-                    model = "Original"
-                    bg = "Default"
-                    symbol = "Star"
-                    break
-
     token = secrets.token_urlsafe(8)
     await database.create_scam_invoice(token, img_url, collection, model, bg, symbol, price)
     
     bot_info = await message.bot.get_me()
     link = f"https://t.me/{bot_info.username}/app?startapp={token}"
     
-    await msg.edit_text(
+    await message.answer(
         f"✅ <b>Ссылка создана:</b>\n\n"
         f"📦 Коллекция: {collection}\n"
         f"🧬 Модель: {model}\n"
