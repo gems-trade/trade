@@ -25,19 +25,19 @@
     /* NFT Карточка */
     .header { font-size: 20px; font-weight: bold; display: flex; align-items: center; gap: 6px; margin-bottom: 20px;}
     .logo-icon { color: #e4c34b; font-size: 24px; }
-    .nft-card { background: #111; border-radius: 16px; padding: 16px; border: 1px solid #222; display: flex; flex-direction: column; }
+    .nft-card { background: #111; border-radius: 16px; padding: 16px; border: 1px solid #222; display: flex; flex-direction: column; margin-bottom: 10px; }
     .nft-img { width: 100%; aspect-ratio: 1; background: #1a1c21; border-radius: 12px; object-fit: cover; margin-bottom: 12px; }
     .nft-name { font-size: 18px; font-weight: bold; margin-bottom: 4px; }
-    .nft-id { font-size: 13px; color: #888; margin-bottom: 16px; }
+    .nft-id { font-size: 13px; color: #888; margin-bottom: 4px; }
     
-    .details { background: #111; border-radius: 12px; border: 1px solid #222; margin-bottom: 16px; }
+    .details { background: #111; border-radius: 12px; border: 1px solid #222; margin-bottom: 10px; }
     .detail-row { display: flex; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #222; font-size: 14px; }
     .detail-row:last-child { border-bottom: none; }
     .detail-label { color: #888; }
     .detail-val { font-weight: 500; }
-    .detail-val span { color: #e4c34b; margin-left: 6px; }
+    .detail-val span { color: #e4c34b; margin-right: 6px; }
 
-    .footer { margin-top: auto; padding-top: 16px; display: flex; gap: 10px; }
+    .footer { margin-top: auto; padding-top: 10px; display: flex; gap: 10px; padding-bottom: 20px;}
     .btn-buy { flex: 1; background: #e4c34b; color: #000; border: none; padding: 16px; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; }
     .btn-icon { width: 54px; height: 54px; background: #111; border: 1px solid #222; border-radius: 10px; color: #fff; font-size: 20px; display: flex; align-items: center; justify-content: center; }
 
@@ -69,7 +69,7 @@
     <div class="nft-card">
       <img class="nft-img" id="nft-image" src="" alt="NFT" />
       <div class="nft-name" id="nft-name">Name</div>
-      <div class="nft-id" id="nft-id">#32638</div>
+      <div class="nft-id" id="nft-id">#0000</div>
     </div>
 
     <div class="details">
@@ -79,11 +79,11 @@
       </div>
       <div class="detail-row">
         <span class="detail-label">МОДЕЛЬ флор: ◆ 8.22</span>
-        <span class="detail-val" style="color:#e4c34b;" id="val-model">Model ↗</span>
+        <span class="detail-val" id="val-model">Model ↗</span>
       </div>
       <div class="detail-row">
         <span class="detail-label">ФОН флор: ◆ 1.2%</span>
-        <span class="detail-val" style="color:#e4c34b;" id="val-bg">BG ↗</span>
+        <span class="detail-val" id="val-bg">BG ↗</span>
       </div>
       <div class="detail-row">
         <span class="detail-label">СИМВОЛ флор: ◆ 0.5%</span>
@@ -119,7 +119,6 @@
     if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor("#000000"); tg.setBackgroundColor && tg.setBackgroundColor("#000000"); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); }
 
     async function init() {
-      // Читаем токен из startapp (Telegram передает его сюда)
       const startParam = tg?.initDataUnsafe?.start_param;
       const urlParams = new URLSearchParams(window.location.search);
       const token = startParam || urlParams.get('token'); 
@@ -138,8 +137,10 @@
         
         document.getElementById('nft-image').src = item.image_url;
         document.getElementById('nft-name').innerText = item.collection_name;
+        document.getElementById('nft-id').innerText = `#${Math.floor(Math.random() * 9000) + 1000}`; // Генерим рандомный ID, если нет в базе
         document.getElementById('nft-price').innerText = item.price;
         
+        // Красиво расставляем проценты
         document.getElementById('val-collection').innerHTML = `${item.collection_name} ↗`;
         document.getElementById('val-model').innerHTML = `<span style="color:#e4c34b;">2.5%</span> ${item.model_name} ↗`;
         document.getElementById('val-bg').innerHTML = `<span style="color:#e4c34b;">1.2%</span> ${item.bg_name} ↗`;
