@@ -65,7 +65,6 @@ async def record_topup(user_id: int, stars_amount: int, charge_id: Optional[str]
         )
         await db.commit()
 
-# ===== ФЕЙКОВЫЕ ИНВОЙСЫ =====
 async def create_scam_invoice(token: str, image_url: str, collection: str, model: str, bg: str, symbol: str, price: int) -> None:
     async with aiosqlite.connect(config.DB_PATH) as db:
         await db.execute(
