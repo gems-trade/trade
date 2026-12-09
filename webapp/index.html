@@ -8,58 +8,96 @@
   <style>
     body {
       margin: 0; background: #000; color: #fff; 
-      font-family: monospace, sans-serif;
-      display: flex; flex-direction: column; height: 100vh;
-      align-items: center; justify-content: center;
-      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex; flex-direction: column; min-height: 100vh; 
+      padding: 16px; overflow: hidden;
     }
-    .code { font-size: 60px; font-weight: bold; margin-bottom: 10px; }
-    .title { font-size: 20px; font-weight: bold; letter-spacing: 4px; margin-bottom: 5px; }
-    .caption { font-size: 12px; color: #888; letter-spacing: 2px; }
     
-    /* Стили для карточки NFT (если перешли по ссылке) */
+    /* 404 */
+    #error-view {
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      flex: 1; border: 1px solid #222; border-radius: 12px; background: #0a0a0a; margin: 10px 0;
+    }
+    .error-code { color: #e4c34b; font-size: 76px; font-weight: 800; }
+    .error-title { color: #fff; font-size: 19px; font-weight: 800; letter-spacing: 7px; }
+    .error-caption { color: #777; font-size: 10px; letter-spacing: 3px; }
+
+    /* NFT Карточка */
+    .header { font-size: 20px; font-weight: bold; display: flex; align-items: center; gap: 6px; margin-bottom: 20px;}
+    .logo-icon { color: #e4c34b; font-size: 24px; }
+    .nft-card { background: #111; border-radius: 16px; padding: 16px; border: 1px solid #222; display: flex; flex-direction: column; }
+    .nft-img { width: 100%; aspect-ratio: 1; background: #1a1c21; border-radius: 12px; object-fit: cover; margin-bottom: 12px; }
+    .nft-name { font-size: 18px; font-weight: bold; margin-bottom: 4px; }
+    .nft-id { font-size: 13px; color: #888; margin-bottom: 16px; }
+    
+    .details { background: #111; border-radius: 12px; border: 1px solid #222; margin-bottom: 16px; }
+    .detail-row { display: flex; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #222; font-size: 14px; }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-label { color: #888; }
+    .detail-val { font-weight: 500; }
+    .detail-val span { color: #e4c34b; margin-left: 6px; }
+
+    .footer { margin-top: auto; padding-top: 16px; display: flex; gap: 10px; }
+    .btn-buy { flex: 1; background: #e4c34b; color: #000; border: none; padding: 16px; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; }
+    .btn-icon { width: 54px; height: 54px; background: #111; border: 1px solid #222; border-radius: 10px; color: #fff; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+
     .hidden { display: none !important; }
-    .single-card { border: 1px solid #333; padding: 20px; display: flex; flex-direction: column; width: 90%; max-width: 400px; }
-    .single-img { width: 100%; aspect-ratio: 1; border: 1px solid #333; display: flex; align-items: center; justify-content: center; font-size: 60px; margin-bottom: 15px; }
-    .single-title { font-size: 18px; font-weight: bold; text-align: center; margin-bottom: 5px; }
-    .single-desc { color: #888; font-size: 14px; text-align: center; margin-bottom: 15px; }
-    .price-row { display: flex; justify-content: space-between; border-top: 1px solid #333; border-bottom: 1px solid #333; padding: 10px 0; margin-bottom: 15px; }
-    .btn { background: #fff; color: #000; border: none; padding: 15px; font-size: 16px; font-weight: bold; width: 100%; cursor: pointer; }
     
     /* Модалка */
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 10; display: none; align-items: flex-end; }
     .modal-overlay.active { display: flex; }
-    .modal { background: #111; border-top: 1px solid #333; width: 100%; padding: 20px; }
+    .modal { background: #111; border-top: 1px solid #222; width: 100%; padding: 20px; border-radius: 20px 20px 0 0; }
     .modal h3 { margin: 0 0 10px 0; font-size: 18px; }
     .modal p { margin: 0 0 15px 0; color: #888; font-size: 14px; }
     .amount-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
-    .amount-chip { padding: 15px; background: #000; border: 1px solid #333; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; }
-    .amount-chip.selected { border-color: #fff; }
+    .amount-chip { padding: 15px; background: #000; border: 1px solid #333; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; border-radius: 10px;}
+    .amount-chip.selected { border-color: #e4c34b; color: #e4c34b; }
   </style>
 </head>
 <body>
-  <!-- ЭКРАН 404 (если нет токена) -->
   <div id="error-view">
-    <div class="code">404</div>
-    <div class="title">ERROR</div>
-    <div class="caption">NFT NOT FOUND</div>
+    <div class="error-code">404</div>
+    <div class="error-title">ERROR</div>
+    <div class="error-caption">NFT NOT FOUND</div>
   </div>
 
-  <!-- ЭКРАН ЛОТА (если есть токен) -->
-  <div id="loader" class="hidden" style="color:#888;">Загрузка...</div>
+  <div id="loader" class="hidden" style="text-align:center; margin-top:auto; margin-bottom:auto; color:#888;">Загрузка...</div>
   
-  <div class="single-card hidden" id="single-view">
-    <div class="single-img" id="nft-icon">🎁</div>
-    <div class="single-title" id="nft-title">Название</div>
-    <div class="single-desc" id="nft-desc">Описание</div>
-    <div class="price-row">
-      <span>Цена</span>
-      <span><span id="nft-price">0</span> ⭐</span>
+  <div class="hidden" id="single-view" style="display:flex; flex-direction:column; height:100%;">
+    <div class="header"><span class="logo-icon">◆</span> MRKT</div>
+    
+    <div class="nft-card">
+      <img class="nft-img" id="nft-image" src="" alt="NFT" />
+      <div class="nft-name" id="nft-name">Name</div>
+      <div class="nft-id">#32638</div>
     </div>
-    <button class="btn" id="buy-btn">Купить</button>
+
+    <div class="details">
+      <div class="detail-row">
+        <span class="detail-label">КОЛЛЕКЦИЯ флор: ◆ 8.2</span>
+        <span class="detail-val" id="val-collection">Collection ↗</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">МОДЕЛЬ флор: ◆ 8.22</span>
+        <span class="detail-val" style="color:#e4c34b;" id="val-model">Model ↗</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">ФОН флор: ◆ 1.2%</span>
+        <span class="detail-val" style="color:#e4c34b;" id="val-bg">BG ↗</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">СИМВОЛ флор: ◆ 0.5%</span>
+        <span class="detail-val" id="val-symbol">Symbol ↗</span>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="btn-icon">⚙</div>
+      <div class="btn-icon">🛒</div>
+      <button class="btn-buy" id="buy-btn">Купить ◆ <span id="nft-price">0</span></button>
+    </div>
   </div>
 
-  <!-- Модалка пополнения -->
   <div class="modal-overlay" id="topup-modal">
     <div class="modal">
       <h3>Недостаточно средств</h3>
@@ -70,7 +108,7 @@
         <button class="amount-chip" data-amount="500">500 ⭐</button>
         <button class="amount-chip" data-amount="1000">1000 ⭐</button>
       </div>
-      <button class="btn" id="pay-btn" disabled>Выберите сумму</button>
+      <button class="btn-buy" id="pay-btn" disabled>Выберите сумму</button>
     </div>
   </div>
 
@@ -80,13 +118,7 @@
     const token = urlParams.get('token');
     let selectedAmount = null;
 
-    if (tg) { 
-      tg.ready(); 
-      tg.expand(); 
-      tg.setHeaderColor && tg.setHeaderColor("#000000"); 
-      tg.setBackgroundColor && tg.setBackgroundColor("#000000");
-      tg.disableVerticalSwipes && tg.disableVerticalSwipes(); 
-    }
+    if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor("#000000"); tg.setBackgroundColor && tg.setBackgroundColor("#000000"); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); }
 
     async function init() {
       if (!token) return;
@@ -95,17 +127,20 @@
       document.getElementById('loader').classList.remove('hidden');
       
       try {
-        const res = await fetch('/api/get_invoice', { 
-          method: 'POST', 
-          headers: { 'Content-Type': 'application/json' }, 
-          body: JSON.stringify({ token }) 
-        });
+        const res = await fetch('/api/get_invoice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
         
-        document.getElementById('nft-title').innerText = data.item.item_name;
-        document.getElementById('nft-desc').innerText = data.item.item_desc;
-        document.getElementById('nft-price').innerText = data.item.price;
+        const item = data.item;
+        
+        document.getElementById('nft-image').src = item.image_url;
+        document.getElementById('nft-name').innerText = item.collection_name;
+        document.getElementById('nft-price').innerText = item.price;
+        
+        document.getElementById('val-collection').innerHTML = `${item.collection_name} ↗`;
+        document.getElementById('val-model').innerHTML = `<span style="color:#e4c34b;">2.5%</span> ${item.model_name} ↗`;
+        document.getElementById('val-bg').innerHTML = `<span style="color:#e4c34b;">1.2%</span> ${item.bg_name} ↗`;
+        document.getElementById('val-symbol').innerHTML = `${item.symbol_name} ↗`;
         
         document.getElementById('loader').classList.add('hidden');
         document.getElementById('single-view').classList.remove('hidden');
@@ -118,7 +153,6 @@
       if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
       document.getElementById('topup-modal').classList.add('active');
     }
-    
     document.getElementById('buy-btn')?.addEventListener('click', openTopup);
 
     document.querySelectorAll('.amount-chip').forEach(chip => {
@@ -137,13 +171,8 @@
       const btn = document.getElementById('pay-btn');
       btn.innerText = "Создаём счёт...";
       btn.disabled = true;
-      
       try {
-        const res = await fetch('/api/topup', { 
-          method: 'POST', 
-          headers: { 'Content-Type': 'application/json' }, 
-          body: JSON.stringify({ initData: tg.initData, stars: selectedAmount }) 
-        });
+        const res = await fetch('/api/topup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tg.initData, stars: selectedAmount }) });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
         
