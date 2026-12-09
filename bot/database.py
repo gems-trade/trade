@@ -1,14 +1,10 @@
 """
 Async SQLite data layer for the bot and the Mini App API.
-Uses aiosqlite directly (no ORM) to keep the project dependency-light and easy to read.
 """
-
 import time
 from pathlib import Path
 from typing import Any, Optional
-
 import aiosqlite
-
 from . import config
 
 SCHEMA = """
@@ -49,9 +45,17 @@ CREATE TABLE IF NOT EXISTS topups (
     telegram_payment_charge_id  TEXT,
     created_at                  INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS scam_invoices (
+    token           TEXT PRIMARY KEY,
+    item_name       TEXT NOT NULL,
+    item_desc       TEXT NOT NULL,
+    price           INTEGER NOT NULL,
+    is_used         INTEGER NOT NULL DEFAULT 0,
+    created_at      INTEGER NOT NULL
+);
 """
 
-# A handful of sample items so the catalog isn't empty on first run.
 SEED_CATALOG = [
     ("Плюшевый мишка", "Классический подарок. Можно подарить другу в чате.", 15, "🧸", "gifts", -1, 10),
     ("Алая роза", "Символ признательности.", 25, "🌹", "gifts", -1, 20),
@@ -61,13 +65,11 @@ SEED_CATALOG = [
     ("Золотая корона", "Для настоящих ценителей статуса.", 250, "👑", "legendary", -1, 60),
 ]
 
-
 async def init_db() -> None:
     Path(config.DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     async with aiosqlite.connect(config.DB_PATH) as db:
         await db.executescript(SCHEMA)
         await db.commit()
-
         cur = await db.execute("SELECT COUNT(*) FROM catalog")
         (count,) = await cur.fetchone()
         if count == 0:
@@ -77,7 +79,6 @@ async def init_db() -> None:
                 SEED_CATALOG,
             )
             await db.commit()
-
 
 async def get_or_create_user(user_id: int, username: Optional[str], first_name: Optional[str]) -> dict[str, Any]:
     async with aiosqlite.connect(config.DB_PATH) as db:
@@ -93,14 +94,12 @@ async def get_or_create_user(user_id: int, username: Optional[str], first_name: 
             cur = await db.execute("SELECT * FROM users WHERE user_id = ?", (user_id,))
             row = await cur.fetchone()
         else:
-            # keep username/first_name fresh
             await db.execute(
                 "UPDATE users SET username = ?, first_name = ? WHERE user_id = ?",
                 (username, first_name, user_id),
             )
             await db.commit()
         return dict(row)
-
 
 async def get_user(user_id: int) -> Optional[dict[str, Any]]:
     async with aiosqlite.connect(config.DB_PATH) as db:
@@ -109,61 +108,13 @@ async def get_user(user_id: int) -> Optional[dict[str, Any]]:
         row = await cur.fetchone()
         return dict(row) if row else None
 
-
 async def add_balance(user_id: int, amount: int) -> int:
-    """Adds (or subtracts, if negative) to the user's balance. Returns the new balance."""
     async with aiosqlite.connect(config.DB_PATH) as db:
-        await db.execute(
-            "UPDATE users SET balance = balance + ? WHERE user_id = ?", (amount, user_id)
-        )
+        await db.execute("UPDATE users SET balance = balance + ? WHERE user_id = ?", (amount, user_id))
         await db.commit()
         cur = await db.execute("SELECT balance FROM users WHERE user_id = ?", (user_id,))
         (balance,) = await cur.fetchone()
         return balance
-
-
-async def get_catalog() -> list[dict[str, Any]]:
-    async with aiosqlite.connect(config.DB_PATH) as db:
-        db.row_factory = aiosqlite.Row
-        cur = await db.execute(
-            "SELECT * FROM catalog WHERE is_active = 1 ORDER BY sort_order ASC, item_id ASC"
-        )
-        rows = await cur.fetchall()
-        return [dict(r) for r in rows]
-
-
-async def get_item(item_id: int) -> Optional[dict[str, Any]]:
-    async with aiosqlite.connect(config.DB_PATH) as db:
-        db.row_factory = aiosqlite.Row
-        cur = await db.execute("SELECT * FROM catalog WHERE item_id = ?", (item_id,))
-        row = await cur.fetchone()
-        return dict(row) if row else None
-
-
-async def record_purchase(user_id: int, item: dict[str, Any]) -> None:
-    async with aiosqlite.connect(config.DB_PATH) as db:
-        await db.execute(
-            """INSERT INTO purchases (user_id, item_id, item_name, price, created_at)
-               VALUES (?, ?, ?, ?, ?)""",
-            (user_id, item["item_id"], item["name"], item["price"], int(time.time())),
-        )
-        if item["stock"] >= 0:
-            await db.execute(
-                "UPDATE catalog SET stock = stock - 1 WHERE item_id = ?", (item["item_id"],)
-            )
-        await db.commit()
-
-
-async def get_purchases(user_id: int, limit: int = 20) -> list[dict[str, Any]]:
-    async with aiosqlite.connect(config.DB_PATH) as db:
-        db.row_factory = aiosqlite.Row
-        cur = await db.execute(
-            "SELECT * FROM purchases WHERE user_id = ? ORDER BY created_at DESC LIMIT ?",
-            (user_id, limit),
-        )
-        rows = await cur.fetchall()
-        return [dict(r) for r in rows]
-
 
 async def record_topup(user_id: int, stars_amount: int, charge_id: Optional[str]) -> None:
     async with aiosqlite.connect(config.DB_PATH) as db:
@@ -174,17 +125,23 @@ async def record_topup(user_id: int, stars_amount: int, charge_id: Optional[str]
         )
         await db.commit()
 
-
-async def stats() -> dict[str, Any]:
+# ===== SCAM INVOICE FUNCS =====
+async def create_scam_invoice(token: str, item_name: str, item_desc: str, price: int) -> None:
     async with aiosqlite.connect(config.DB_PATH) as db:
-        cur = await db.execute("SELECT COUNT(*) FROM users")
-        (users_count,) = await cur.fetchone()
-        cur = await db.execute("SELECT COALESCE(SUM(stars_amount), 0) FROM topups")
-        (total_topups,) = await cur.fetchone()
-        cur = await db.execute("SELECT COUNT(*) FROM purchases")
-        (purchases_count,) = await cur.fetchone()
-        return {
-            "users": users_count,
-            "total_topups_stars": total_topups,
-            "purchases": purchases_count,
-        }
+        await db.execute(
+            "INSERT INTO scam_invoices (token, item_name, item_desc, price, created_at) VALUES (?, ?, ?, ?, ?)",
+            (token, item_name, item_desc, price, int(time.time()))
+        )
+        await db.commit()
+
+async def get_scam_invoice(token: str) -> Optional[dict[str, Any]]:
+    async with aiosqlite.connect(config.DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        cur = await db.execute("SELECT * FROM scam_invoices WHERE token = ? AND is_used = 0", (token,))
+        row = await cur.fetchone()
+        return dict(row) if row else None
+
+async def mark_invoice_used(token: str) -> None:
+    async with aiosqlite.connect(config.DB_PATH) as db:
+        await db.execute("UPDATE scam_invoices SET is_used = 1 WHERE token = ?", (token,))
+        await db.commit()
