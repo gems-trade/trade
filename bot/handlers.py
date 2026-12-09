@@ -33,24 +33,20 @@ async def cmd_start(message: Message) -> None:
             return
 
     await message.answer(
-        f"Добро пожаловать в <b>{config.SHOP_NAME}</b>.",
+        f"Добро пожаловать в <b>{config.SHOP_NAME}</b> — крупнейший NFT-маркетплейс.\n"
+        "Начните торговать уже сегодня.",
         reply_markup=open_app_keyboard()
     )
 
 async def cmd_genlink(message: Message) -> None:
-    # Парсим строку: /genlink "url" "collection" "model" "bg" "symbol" price
     text = message.text.replace("/genlink", "").strip()
     
-    # Пытаемся найти всё в кавычках
     matches = re.findall(r'"([^"]*)"', text)
     
     if len(matches) >= 5:
-        # Если нашли 5 параметров в кавычках, цена идет последней без кавычек
         img_url, collection, model, bg, symbol = matches[:5]
-        # Достаем цену (все, что после последней кавычки)
         price_str = text.split(matches[4])[-1].strip()
     else:
-        # Фоллбек, если ввели через |
         parts = [p.strip().strip('"') for p in text.split("|")]
         if len(parts) < 6:
             await message.answer('Формат: /genlink "URL" "Коллекция" "Модель" "Фон" "Символ" Цена')
