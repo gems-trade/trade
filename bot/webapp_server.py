@@ -61,5 +61,9 @@ def create_app(bot: Bot) -> web.Application:
     app = web.Application()
     app["bot"] = bot
     app.add_routes(routes)
+    # Раздаем статику (включая скачанные webm файлы)
+    static_dir = WEBAPP_DIR / "static"
+    static_dir.mkdir(parents=True, exist_ok=True)
+    app.router.add_static("/static/", path=static_dir, name="static")
     app.router.add_static("/", WEBAPP_DIR, show_index=False)
     return app
