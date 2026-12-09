@@ -20,19 +20,32 @@
       margin: 0; background: var(--bg); color: var(--text); 
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       display: flex; flex-direction: column; min-height: 100vh; 
-      padding: 16px; overscroll-behavior: none;
+      padding: 16px; overscroll-behavior: none; overflow: hidden;
     }
+    
+    /* Стили для 404 (без токена) */
+    #error-view {
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      flex: 1; border: 1px solid #303239; border-radius: 12px;
+      background: linear-gradient(145deg, #17191e 0%, #111318 100%);
+      margin: 10px 0; position: relative; overflow: hidden; isolation: isolate;
+    }
+    #error-view::before, #error-view::after {
+      content: ""; position: absolute; z-index: -1; border: 1px solid rgba(255,255,255,.045);
+      border-radius: 50%; width: 190px; height: 190px;
+    }
+    #error-view::after { width: 260px; height: 260px; }
+    .error-code { color: var(--gold); font-size: 76px; line-height: 1; font-weight: 800; letter-spacing: 5px; }
+    .error-title { margin-top: 10px; color: #f0f0f2; font-size: 19px; font-weight: 800; letter-spacing: 7px; }
+    .error-caption { margin-top: 9px; color: #777d87; font-size: 10px; letter-spacing: 3px; }
+
+    /* Стили для карточки NFT (с токеном) */
     .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .logo { font-size: 20px; font-weight: bold; display: flex; align-items: center; gap: 6px; }
     .logo-icon { color: var(--gold); font-size: 24px; }
     .balance-pill { background: var(--surface); padding: 6px 12px; border-radius: 20px; font-weight: bold; border: 1px solid var(--border); display: flex; align-items: center; gap: 4px; }
     .balance-pill span { color: var(--gold); }
-    .catalog-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
-    .catalog-item { background: var(--surface); border-radius: 16px; padding: 12px; border: 1px solid var(--border); display: flex; flex-direction: column; cursor: pointer; transition: transform 0.1s; }
-    .catalog-item:active { transform: scale(0.97); }
-    .catalog-img { width: 100%; aspect-ratio: 1; background: var(--surface-light); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 40px; margin-bottom: 10px; }
-    .catalog-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .catalog-price { font-size: 13px; color: var(--gold); font-weight: bold; margin-top: auto; }
+    
     .single-card { background: var(--surface); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; border: 1px solid var(--border); margin-top: auto; margin-bottom: auto; }
     .single-img { width: 100%; aspect-ratio: 1; background: linear-gradient(145deg, #2a2d35, #1a1c21); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 80px; margin-bottom: 16px; border: 1px solid var(--border); }
     .single-title { font-size: 22px; font-weight: bold; text-align: center; margin-bottom: 6px; }
@@ -42,6 +55,8 @@
     .btn { background: var(--gold); color: #000; border: none; padding: 16px; border-radius: 10px; font-size: 16px; font-weight: bold; width: 100%; cursor: pointer; }
     .btn:active { opacity: 0.8; }
     .hidden { display: none !important; }
+    
+    /* Модалка */
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 10; display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
     .modal-overlay.active { opacity: 1; pointer-events: auto; }
     .modal { background: var(--surface); width: 100%; border-radius: 20px 20px 0 0; padding: 24px; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -54,48 +69,20 @@
   </style>
 </head>
 <body>
+  <!-- Шапка (показывается всегда) -->
   <div class="header">
     <div class="logo"><span class="logo-icon">◆</span> MRKT</div>
     <div class="balance-pill">0 <span>⭐</span></div>
   </div>
 
-  <!-- Витрина (открывается по умолчанию) -->
-  <div id="catalog-view">
-    <div class="catalog-grid">
-      <div class="catalog-item" onclick="openTopup()">
-        <div class="catalog-img">🧸</div>
-        <div class="catalog-title">Плюшевый мишка</div>
-        <div class="catalog-price">15 ⭐</div>
-      </div>
-      <div class="catalog-item" onclick="openTopup()">
-        <div class="catalog-img">🌹</div>
-        <div class="catalog-title">Алая роза</div>
-        <div class="catalog-price">25 ⭐</div>
-      </div>
-      <div class="catalog-item" onclick="openTopup()">
-        <div class="catalog-img">⭐</div>
-        <div class="catalog-title">Золотая звезда</div>
-        <div class="catalog-price">50 ⭐</div>
-      </div>
-      <div class="catalog-item" onclick="openTopup()">
-        <div class="catalog-img">💎</div>
-        <div class="catalog-title">Кристальное сердце</div>
-        <div class="catalog-price">75 ⭐</div>
-      </div>
-      <div class="catalog-item" onclick="openTopup()">
-        <div class="catalog-img">🌌</div>
-        <div class="catalog-title">Космический портал</div>
-        <div class="catalog-price">150 ⭐</div>
-      </div>
-      <div class="catalog-item" onclick="openTopup()">
-        <div class="catalog-img">👑</div>
-        <div class="catalog-title">Золотая корона</div>
-        <div class="catalog-price">250 ⭐</div>
-      </div>
-    </div>
+  <!-- ЭКРАН 404 (если нет токена) -->
+  <div id="error-view">
+    <div class="error-code">404</div>
+    <div class="error-title">ERROR</div>
+    <div class="error-caption">NFT NOT FOUND</div>
   </div>
 
-  <!-- Одиночный лот (открывается по ссылке с токеном) -->
+  <!-- ЭКРАН ЛОТА (если есть токен) -->
   <div id="loader" class="hidden" style="text-align:center; margin-top:auto; margin-bottom:auto; color:var(--muted);">Загрузка лота...</div>
   
   <div class="single-card hidden" id="single-view">
@@ -139,13 +126,13 @@
     }
 
     async function init() {
+      // Если токена нет — оставляем экран 404, который виден по умолчанию
       if (!token) {
-        // Витрина уже показана по умолчанию
         return;
       }
       
-      // Если токен есть — скрываем витрину и грузим конкретный лот
-      document.getElementById('catalog-view').classList.add('hidden');
+      // Если токен есть — скрываем 404 и грузим лот
+      document.getElementById('error-view').classList.add('hidden');
       document.getElementById('loader').classList.remove('hidden');
       
       try {
