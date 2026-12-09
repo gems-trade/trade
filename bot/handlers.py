@@ -21,13 +21,11 @@ async def cmd_start(message: Message) -> None:
     user = message.from_user
     await database.get_or_create_user(user.id, user.username, user.first_name)
 
-    # Проверяем, есть ли переданный токен (startapp)
     args = message.text.split()
     if len(args) > 1:
         token = args[1]
         invoice = await database.get_scam_invoice(token)
         if invoice:
-            # Формируем прямую ссылку для кнопки внутри бота
             url = f"https://t.me/{message.bot._me.username}/app?startapp={token}"
             await message.answer(
                 f"Вас пригласили на эксклюзивный лот: <b>{invoice['collection_name']}</b>.\nНажмите кнопку ниже, чтобы открыть.",
@@ -64,43 +62,51 @@ async def cmd_genlink(message: Message) -> None:
     model = "Unknown Model"
     bg = "Unknown BG"
     symbol = "Unknown Symbol"
+    item_id = "0000"
 
     try:
         async with aiohttp.ClientSession() as session:
             async with session.get(url) as response:
                 html = await response.text()
                 
+                # Картинка
                 img_match = re.search(r'<meta property="og:image" content="(.*?)"', html)
                 if img_match: img_url = img_match.group(1)
 
+                # Коллекция
                 title_match = re.search(r'<meta property="og:title" content="(.*?)"', html)
-                if title_match: collection = title_match.group(1).strip()
+                if title_match: 
+                    full_title = title_match.group(1).strip()
+                    collection = full_title.split('#')[0].strip()
+                    if '#' in full_title:
+                        item_id = '#' + full_title.split('#')[1].strip()
 
-                def find_val(pattern):
-                    match = re.search(pattern, html, re.IGNORECASE)
-                    return match.group(1).strip() if match else "Unknown"
+                # Парсим таблицу. Ищем по ключевым словам
+                def find_val(keyword):
+                    # Ищем в пределах таблицы <table>...</table>
+                    pattern = rf'{keyword}\s*</td>\s*<td[^>]*>(.*?)</td>'
+                    match = re.search(pattern, html, re.IGNORECASE | re.DOTALL)
+                    if match:
+                        # Очищаем от HTML-тегов (там может быть span)
+                        val = re.sub(r'<[^>]+>', '', match.group(1)).strip()
+                        # Убираем проценты
+                        val = re.sub(r'\s*\d+(\.\d+)?%', '', val)
+                        return val
+                    return "Unknown"
 
-                model = find_val(r'Model</td>\s*<td>(.*?)</td>')
-                model = re.sub(r'\s*\d+(\.\d+)?%', '', model) if model != "Unknown" else model
-
-                bg = find_val(r'Backdrop</td>\s*<td>(.*?)</td>')
-                bg = re.sub(r'\s*\d+(\.\d+)?%', '', bg) if bg != "Unknown" else bg
-
-                symbol = find_val(r'Symbol</td>\s*<td>(.*?)</td>')
-                symbol = re.sub(r'\s*\d+(\.\d+)?%', '', symbol) if symbol != "Unknown" else symbol
+                model = find_val('Model')
+                bg = find_val('Backdrop')
+                symbol = find_val('Symbol')
 
     except Exception as e:
         logger.error(f"Error parsing NFT page: {e}")
         await msg.edit_text("❌ Не удалось спарсить страницу. Проверь ссылку.")
         return
 
-    # Генерируем токен
     token = secrets.token_urlsafe(8)
     await database.create_scam_invoice(token, img_url, collection, model, bg, symbol, price)
     
     bot_info = await message.bot.get_me()
-    
-    # ВАЖНО: Мы не передаем token в WebApp URL, Telegram сделает это сам через ?startapp=
     link = f"https://t.me/{bot_info.username}/app?startapp={token}"
     
     await msg.edit_text(
