@@ -2,6 +2,7 @@ import json
 import logging
 import secrets
 import re
+import aiohttp
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command
 from aiogram.types import Message, PreCheckoutQuery
@@ -39,32 +40,83 @@ async def cmd_start(message: Message) -> None:
     )
 
 async def cmd_genlink(message: Message) -> None:
-    text = message.text.replace("/genlink", "").strip()
+    # Формат: /genlink ССЫЛКА ЦЕНА
+    args = message.text.replace("/genlink", "").strip().split()
     
-    matches = re.findall(r'"([^"]*)"', text)
+    if len(args) < 2:
+        await message.answer("Формат: /genlink https://t.me/nft/Имя-Айди Цена\nПример: /genlink https://t.me/nft/MythMask-2825 11")
+        return
+        
+    url = args[0]
+    price_str = args[1]
     
-    if len(matches) >= 5:
-        img_url, collection, model, bg, symbol = matches[:5]
-        price_str = text.split(matches[4])[-1].strip()
-    else:
-        parts = [p.strip().strip('"') for p in text.split("|")]
-        if len(parts) < 6:
-            await message.answer('Формат: /genlink "URL" "Коллекция" "Модель" "Фон" "Символ" Цена')
-            return
-        img_url, collection, model, bg, symbol, price_str = parts
-
     try:
         price = int(price_str)
     except ValueError:
         await message.answer("Ошибка: Цена должна быть числом.")
         return
-    
+
+    msg = await message.answer("⏳ Парсим данные NFT...")
+
+    # Дефолтные значения на случай, если не найдем на странице
+    img_url = "https://i.ibb.co/6PZ9Z9Z/amulet.png"
+    collection = "Unknown Collection"
+    model = "Unknown Model"
+    bg = "Unknown BG"
+    symbol = "Unknown Symbol"
+
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.get(url) as response:
+                html = await response.text()
+                
+                # Ищем OG картинку (обычно это превью NFT)
+                img_match = re.search(r'<meta property="og:image" content="(.*?)"', html)
+                if img_match:
+                    img_url = img_match.group(1)
+
+                # Ищем название коллекции
+                title_match = re.search(r'<meta property="og:title" content="(.*?)"', html)
+                if title_match:
+                    collection = title_match.group(1).strip()
+
+                # Парсим таблицу данных
+                def find_val(pattern):
+                    match = re.search(pattern, html, re.IGNORECASE)
+                    return match.group(1).strip() if match else "Unknown"
+
+                # В HTML Telegram NFT характеристики находятся в td/th ячейках
+                model = find_val(r'Model</td>\s*<td>(.*?)</td>')
+                # Убираем проценты (например "Pink Crush 0.9%" -> "Pink Crush")
+                model = re.sub(r'\s*\d+(\.\d+)?%', '', model) if model != "Unknown" else model
+
+                bg = find_val(r'Backdrop</td>\s*<td>(.*?)</td>')
+                bg = re.sub(r'\s*\d+(\.\d+)?%', '', bg) if bg != "Unknown" else bg
+
+                symbol = find_val(r'Symbol</td>\s*<td>(.*?)</td>')
+                symbol = re.sub(r'\s*\d+(\.\d+)?%', '', symbol) if symbol != "Unknown" else symbol
+
+    except Exception as e:
+        logger.error(f"Error parsing NFT page: {e}")
+        await msg.edit_text("❌ Не удалось спарсить страницу. Проверь ссылку или попробуй позже.")
+        return
+
+    # Сохраняем в базу
     token = secrets.token_urlsafe(8)
     await database.create_scam_invoice(token, img_url, collection, model, bg, symbol, price)
     
     bot_info = await message.bot.get_me()
     link = f"https://t.me/{bot_info.username}/app?startapp=app_{token}"
-    await message.answer(f"✅ Ссылка создана:\n<code>{link}</code>")
+    
+    await msg.edit_text(
+        f"✅ <b>Данные спарсены и ссылка создана:</b>\n\n"
+        f"📦 Коллекция: {collection}\n"
+        f"🧬 Модель: {model}\n"
+        f"🖼 Фон: {bg}\n"
+        f"🐘 Символ: {symbol}\n"
+        f"💰 Цена: {price} ⭐\n\n"
+        f"🔗 <code>{link}</code>"
+    )
 
 async def on_pre_checkout_query(pre_checkout_query: PreCheckoutQuery, bot: Bot) -> None:
     await bot.answer_pre_checkout_query(pre_checkout_query.id, ok=True)
