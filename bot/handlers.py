@@ -1,7 +1,6 @@
 import json
 import logging
 import secrets
-import aiohttp
 import os
 import re
 from aiogram import Bot, Dispatcher, F
@@ -56,7 +55,7 @@ async def cmd_genlink(message: Message) -> None:
         await message.answer("Ошибка: Цена должна быть числом.")
         return
 
-    msg = await message.answer("⏳ Скачиваем данные NFT из Telegram...")
+    msg = await message.answer("⏳ Скачиваем анимацию NFT...")
 
     name_part = url.split('/')[-1]
     gift_slug = name_part.rsplit('-', 1)[0]
@@ -74,19 +73,30 @@ async def cmd_genlink(message: Message) -> None:
         
         target_gift = None
         for gift in gifts.gifts:
-            # Убираем проверку на title, используем только emoji
             if gift.sticker and hasattr(gift.sticker, 'emoji') and api_name in gift.sticker.emoji.lower():
                 target_gift = gift
                 break
                 
+        if not target_gift and len(gifts.gifts) > 0:
+            target_gift = gifts.gifts[0]
+            
         if not target_gift:
-            if len(gifts.gifts) > 0:
-                 target_gift = gifts.gifts[0]
-            else:
-                await msg.edit_text("❌ Не удалось найти подарок в API Telegram.")
-                return
+            await msg.edit_text("❌ Подарок не найден в API.")
+            return
 
-        file_id = target_gift.sticker.file_id
+        sticker = target_gift.sticker
+        
+        # Ищем видео-версию стикера (WebM) для проигрывания в браузере
+        file_id = None
+        if hasattr(sticker, 'video') and sticker.video:
+            file_id = sticker.video.file_id
+        elif hasattr(sticker, 'thumbnail') and sticker.thumbnail:
+            file_id = sticker.thumbnail.file_id # Fallback, если нет видео
+            
+        if not file_id:
+            await msg.edit_text("❌ Не удалось найти файл анимации.")
+            return
+
         file_info = await bot.get_file(file_id)
         
         os.makedirs("webapp/static", exist_ok=True)
@@ -94,12 +104,11 @@ async def cmd_genlink(message: Message) -> None:
         local_path = f"webapp/static/{local_filename}"
         
         await bot.download_file(file_info.file_path, local_path)
-        
         img_url = f"{config.WEBAPP_URL}/static/{local_filename}"
         
     except Exception as e:
         logger.error(f"Error parsing NFT: {e}")
-        await msg.edit_text(f"❌ Ошибка при скачивании: {e}")
+        await msg.edit_text(f"❌ Ошибка: {e}")
         return
 
     token = secrets.token_urlsafe(8)
