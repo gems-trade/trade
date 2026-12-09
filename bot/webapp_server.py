@@ -51,7 +51,7 @@ async def api_topup(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "link": link})
 
 # ==========================================
-# ВСТРОЕННЫЙ HTML (чтобы не зависеть от папок)
+# ВСТРОЕННЫЙ HTML
 # ==========================================
 HTML_PAGE = """
 <!DOCTYPE html>
@@ -105,6 +105,7 @@ HTML_PAGE = """
     <div class="balance-pill">0 <span>⭐</span></div>
   </div>
 
+  <!-- Витрина (без токена) -->
   <div id="catalog-view">
     <div class="catalog-grid">
       <div class="catalog-item" onclick="openTopup()">
@@ -140,8 +141,8 @@ HTML_PAGE = """
     </div>
   </div>
 
+  <!-- Одиночный лот (с токеном) -->
   <div id="loader" class="hidden" style="text-align:center; margin-top:auto; margin-bottom:auto; color:var(--muted);">Загрузка лота...</div>
-  
   <div class="single-card hidden" id="single-view">
     <div class="single-img" id="nft-icon">🎁</div>
     <div class="single-title" id="nft-title">Название</div>
@@ -153,6 +154,7 @@ HTML_PAGE = """
     <button class="btn" id="buy-btn">Купить</button>
   </div>
 
+  <!-- Модалка пополнения -->
   <div class="modal-overlay" id="topup-modal">
     <div class="modal">
       <h3>Недостаточно средств</h3>
@@ -177,11 +179,15 @@ HTML_PAGE = """
 
     async function init() {
       if (!token) {
+        // Если токена нет — показываем витрину
         document.getElementById('catalog-view').classList.remove('hidden');
         return;
       }
+      
+      // Если токен есть — скрываем витрину и грузим лот
       document.getElementById('catalog-view').classList.add('hidden');
       document.getElementById('loader').classList.remove('hidden');
+      
       try {
         const res = await fetch('/api/get_invoice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
         const data = await res.json();
@@ -192,7 +198,7 @@ HTML_PAGE = """
         document.getElementById('loader').classList.add('hidden');
         document.getElementById('single-view').classList.remove('hidden');
       } catch (e) {
-        document.getElementById('loader').innerText = e.message;
+        document.getElementById('loader').innerText = "Ошибка: " + e.message;
       }
     }
 
@@ -251,16 +257,11 @@ HTML_PAGE = """
 
 @routes.get("/")
 async def index(request: web.Request) -> web.Response:
-    # Пытаемся отдать файл, если нет — отдаем встроенный HTML
-    file_path = WEBAPP_DIR / "index.html"
-    if file_path.exists():
-        return web.FileResponse(file_path)
+    # Всегда отдаем встроенный HTML
     return web.Response(text=HTML_PAGE, content_type='text/html')
 
 def create_app(bot: Bot) -> web.Application:
     app = web.Application()
     app["bot"] = bot
     app.add_routes(routes)
-    if WEBAPP_DIR.exists():
-        app.router.add_static("/", WEBAPP_DIR, show_index=False, follow_symlinks=True)
     return app
