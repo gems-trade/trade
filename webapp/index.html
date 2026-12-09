@@ -69,7 +69,7 @@
     <div class="nft-card">
       <img class="nft-img" id="nft-image" src="" alt="NFT" />
       <div class="nft-name" id="nft-name">Name</div>
-      <div class="nft-id">#32638</div>
+      <div class="nft-id" id="nft-id">#32638</div>
     </div>
 
     <div class="details">
@@ -114,13 +114,16 @@
 
   <script>
     const tg = window.Telegram?.WebApp;
-    const urlParams = new URLSearchParams(window.location.search);
-    const token = urlParams.get('token');
     let selectedAmount = null;
 
     if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor("#000000"); tg.setBackgroundColor && tg.setBackgroundColor("#000000"); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); }
 
     async function init() {
+      // Читаем токен из startapp (Telegram передает его сюда)
+      const startParam = tg?.initDataUnsafe?.start_param;
+      const urlParams = new URLSearchParams(window.location.search);
+      const token = startParam || urlParams.get('token'); 
+      
       if (!token) return;
       
       document.getElementById('error-view').classList.add('hidden');
