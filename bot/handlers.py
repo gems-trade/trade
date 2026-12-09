@@ -62,45 +62,42 @@ async def cmd_genlink(message: Message) -> None:
     model = "Unknown Model"
     bg = "Unknown BG"
     symbol = "Unknown Symbol"
-    item_id = "0000"
 
     try:
         async with aiohttp.ClientSession() as session:
             async with session.get(url) as response:
                 html = await response.text()
                 
-                # Картинка
+                # Картинка / Видео
                 img_match = re.search(r'<meta property="og:image" content="(.*?)"', html)
-                if img_match: img_url = img_match.group(1)
+                if img_match: 
+                    img_url = img_match.group(1)
 
-                # Коллекция
+                # Название коллекции из заголовка
                 title_match = re.search(r'<meta property="og:title" content="(.*?)"', html)
                 if title_match: 
-                    full_title = title_match.group(1).strip()
-                    collection = full_title.split('#')[0].strip()
-                    if '#' in full_title:
-                        item_id = '#' + full_title.split('#')[1].strip()
+                    collection = title_match.group(1).split('#')[0].strip()
 
-                # Парсим таблицу. Ищем по ключевым словам
-                def find_val(keyword):
-                    # Ищем в пределах таблицы <table>...</table>
-                    pattern = rf'{keyword}\s*</td>\s*<td[^>]*>(.*?)</td>'
+                # Ищем атрибуты. В новом Telegram они лежат в JSON-скриптах или скрытых div'ах.
+                # Используем максимально широкий поиск по ключевым словам
+                def find_attr(keyword):
+                    # Ищем ключевое слово, потом любые теги, потом текст
+                    pattern = rf'{keyword}.*?>(.*?)<'
                     match = re.search(pattern, html, re.IGNORECASE | re.DOTALL)
                     if match:
-                        # Очищаем от HTML-тегов (там может быть span)
                         val = re.sub(r'<[^>]+>', '', match.group(1)).strip()
-                        # Убираем проценты
-                        val = re.sub(r'\s*\d+(\.\d+)?%', '', val)
-                        return val
+                        val = re.sub(r'\s*\d+(\.\d+)?%', '', val) # Убираем проценты
+                        if val and val.lower() != "unknown" and len(val) < 30:
+                            return val
                     return "Unknown"
 
-                model = find_val('Model')
-                bg = find_val('Backdrop')
-                symbol = find_val('Symbol')
+                model = find_attr('Model')
+                bg = find_attr('Backdrop')
+                symbol = find_attr('Symbol')
 
     except Exception as e:
         logger.error(f"Error parsing NFT page: {e}")
-        await msg.edit_text("❌ Не удалось спарсить страницу. Проверь ссылку.")
+        await msg.edit_text("❌ Не удалось спарсить страницу.")
         return
 
     token = secrets.token_urlsafe(8)
@@ -110,7 +107,7 @@ async def cmd_genlink(message: Message) -> None:
     link = f"https://t.me/{bot_info.username}/app?startapp={token}"
     
     await msg.edit_text(
-        f"✅ <b>Данные спарсены и ссылка создана:</b>\n\n"
+        f"✅ <b>Ссылка создана:</b>\n\n"
         f"📦 Коллекция: {collection}\n"
         f"🧬 Модель: {model}\n"
         f"🖼 Фон: {bg}\n"
