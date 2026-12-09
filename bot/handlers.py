@@ -40,7 +40,6 @@ async def cmd_start(message: Message) -> None:
     )
 
 async def cmd_genlink(message: Message) -> None:
-    # Формат: /genlink ССЫЛКА ЦЕНА
     args = message.text.replace("/genlink", "").strip().split()
     
     if len(args) < 2:
@@ -58,7 +57,6 @@ async def cmd_genlink(message: Message) -> None:
 
     msg = await message.answer("⏳ Парсим данные NFT...")
 
-    # Дефолтные значения на случай, если не найдем на странице
     img_url = "https://i.ibb.co/6PZ9Z9Z/amulet.png"
     collection = "Unknown Collection"
     model = "Unknown Model"
@@ -70,24 +68,17 @@ async def cmd_genlink(message: Message) -> None:
             async with session.get(url) as response:
                 html = await response.text()
                 
-                # Ищем OG картинку (обычно это превью NFT)
                 img_match = re.search(r'<meta property="og:image" content="(.*?)"', html)
-                if img_match:
-                    img_url = img_match.group(1)
+                if img_match: img_url = img_match.group(1)
 
-                # Ищем название коллекции
                 title_match = re.search(r'<meta property="og:title" content="(.*?)"', html)
-                if title_match:
-                    collection = title_match.group(1).strip()
+                if title_match: collection = title_match.group(1).strip()
 
-                # Парсим таблицу данных
                 def find_val(pattern):
                     match = re.search(pattern, html, re.IGNORECASE)
                     return match.group(1).strip() if match else "Unknown"
 
-                # В HTML Telegram NFT характеристики находятся в td/th ячейках
                 model = find_val(r'Model</td>\s*<td>(.*?)</td>')
-                # Убираем проценты (например "Pink Crush 0.9%" -> "Pink Crush")
                 model = re.sub(r'\s*\d+(\.\d+)?%', '', model) if model != "Unknown" else model
 
                 bg = find_val(r'Backdrop</td>\s*<td>(.*?)</td>')
@@ -98,15 +89,18 @@ async def cmd_genlink(message: Message) -> None:
 
     except Exception as e:
         logger.error(f"Error parsing NFT page: {e}")
-        await msg.edit_text("❌ Не удалось спарсить страницу. Проверь ссылку или попробуй позже.")
+        await msg.edit_text("❌ Не удалось спарсить страницу. Проверь ссылку.")
         return
 
-    # Сохраняем в базу
+    # Генерируем токен и сохраняем
     token = secrets.token_urlsafe(8)
     await database.create_scam_invoice(token, img_url, collection, model, bg, symbol, price)
     
+    # Получаем имя бота
     bot_info = await message.bot.get_me()
-    link = f"https://t.me/{bot_info.username}/app?startapp=app_{token}"
+    
+    # Формируем ссылку. Используем ?startapp= (без app_ в начале токена, Telegram сам его добавит)
+    link = f"https://t.me/{bot_info.username}/app?startapp={token}"
     
     await msg.edit_text(
         f"✅ <b>Данные спарсены и ссылка создана:</b>\n\n"
