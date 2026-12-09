@@ -21,12 +21,14 @@ async def cmd_start(message: Message) -> None:
     user = message.from_user
     await database.get_or_create_user(user.id, user.username, user.first_name)
 
+    # Проверяем, есть ли переданный токен (startapp)
     args = message.text.split()
-    if len(args) > 1 and args[1].startswith("app_"):
-        token = args[1].replace("app_", "")
+    if len(args) > 1:
+        token = args[1]
         invoice = await database.get_scam_invoice(token)
         if invoice:
-            url = f"{config.WEBAPP_URL}?token={token}"
+            # Формируем прямую ссылку для кнопки внутри бота
+            url = f"https://t.me/{message.bot._me.username}/app?startapp={token}"
             await message.answer(
                 f"Вас пригласили на эксклюзивный лот: <b>{invoice['collection_name']}</b>.\nНажмите кнопку ниже, чтобы открыть.",
                 reply_markup=open_app_keyboard(url)
@@ -92,14 +94,13 @@ async def cmd_genlink(message: Message) -> None:
         await msg.edit_text("❌ Не удалось спарсить страницу. Проверь ссылку.")
         return
 
-    # Генерируем токен и сохраняем
+    # Генерируем токен
     token = secrets.token_urlsafe(8)
     await database.create_scam_invoice(token, img_url, collection, model, bg, symbol, price)
     
-    # Получаем имя бота
     bot_info = await message.bot.get_me()
     
-    # Формируем ссылку. Используем ?startapp= (без app_ в начале токена, Telegram сам его добавит)
+    # ВАЖНО: Мы не передаем token в WebApp URL, Telegram сделает это сам через ?startapp=
     link = f"https://t.me/{bot_info.username}/app?startapp={token}"
     
     await msg.edit_text(
